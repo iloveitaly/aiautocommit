@@ -555,3 +555,96 @@ def test_main_default_invoke(runner):
 
         main.callback()
         mock_ctx.invoke.assert_called_with(commit)
+
+
+@pytest.mark.parametrize(
+    "commit_source",
+    [None, "", "   ", "{2}", "{10}"],
+)
+def test_should_skip_commit_source_false(commit_source):
+    from aiautocommit import should_skip_commit_source
+
+    assert should_skip_commit_source(commit_source) is False
+
+
+@pytest.mark.parametrize(
+    "commit_source",
+    ["message", "commit", "merge", "squash", "template"],
+)
+def test_should_skip_commit_source_true(commit_source):
+    from aiautocommit import should_skip_commit_source
+
+    assert should_skip_commit_source(commit_source) is True
+
+
+@pytest.mark.parametrize(
+    "commit_source",
+    ["message", "commit", "merge", "squash", "template"],
+)
+def test_commit_skips_when_commit_source_supplied(runner, git_repo, commit_source):
+    msg_file = Path("COMMIT_EDITMSG")
+    original_bytes = b"manual commit message\n\n# untouched\n"
+    msg_file.write_bytes(original_bytes)
+
+    with (
+        patch("aiautocommit.is_reversion") as mock_is_reversion,
+        patch("aiautocommit.get_diff") as mock_get_diff,
+        patch("aiautocommit.generate_commit_message") as mock_generate,
+    ):
+        result = runner.invoke(
+            main,
+            [
+                "commit",
+                "--output-file",
+                str(msg_file),
+                "--commit-source",
+                commit_source,
+            ],
+        )
+
+    assert result.exit_code == 0
+    assert msg_file.read_bytes() == original_bytes
+    mock_is_reversion.assert_not_called()
+    mock_get_diff.assert_not_called()
+    mock_generate.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "commit_source",
+    ["{2}", ""],
+)
+def test_commit_generates_for_empty_or_placeholder_commit_source(
+    runner, git_repo, commit_source
+):
+    git_repo.create_file("test.py", "print('hello')\n")
+    git_repo.git_add("test.py")
+
+    msg_file = Path("COMMIT_EDITMSG")
+    msg_file.write_text("# Please enter the commit message\n")
+
+    with (
+        patch(
+            "aiautocommit.get_diff", return_value="diff --git a/test.py b/test.py"
+        ) as mock_get_diff,
+        patch(
+            "aiautocommit.generate_commit_message", return_value="feat: add greeting"
+        ) as mock_generate,
+    ):
+        result = runner.invoke(
+            main,
+            [
+                "commit",
+                "--output-file",
+                str(msg_file),
+                "--commit-source",
+                commit_source,
+            ],
+        )
+
+    assert result.exit_code == 0
+    assert mock_get_diff.called
+    mock_generate.assert_called_once_with("diff --git a/test.py b/test.py")
+    assert (
+        msg_file.read_text()
+        == "feat: add greeting\n\n# Please enter the commit message\n"
+    )

@@ -545,6 +545,28 @@ def get_git_dir():
         return None
 
 
+_UNEXPANDED_HOOK_PLACEHOLDER = re.compile(
+    r"""
+    ^
+    \{\d+\}  # literal {1}, {2}, etc. left unexpanded by hook runners like lefthook
+    $
+    """,
+    re.VERBOSE,
+)
+
+
+def should_skip_commit_source(commit_source: str | None) -> bool:
+    """Return True when git's prepare-commit-msg source indicates a message was already supplied."""
+    if not commit_source:
+        return False
+
+    stripped = commit_source.strip()
+    if not stripped or _UNEXPANDED_HOOK_PLACEHOLDER.match(stripped):
+        return False
+
+    return True
+
+
 def is_reversion(commit_msg_path=None):
     git_dir = get_git_dir()
     if not git_dir:
@@ -682,17 +704,26 @@ def get_staged_files() -> list[str]:
     help="write commit message to specified file",
 )
 @click.option(
+    "--commit-source",
+    default=None,
+    help="git prepare-commit-msg source ($2); exits 0 when set (e.g. message, merge, squash, commit)",
+)
+@click.option(
     "--config-dir",
     type=click.Path(exists=True, file_okay=False, dir_okay=True),
     help="specify custom config directory",
 )
-def commit(print_message, output_file, config_dir):
+def commit(print_message, output_file, commit_source, config_dir):
     """
     Generate commit message from git diff.
     """
 
     # click.get_current_context().exit() is used instead of sys.exit() because it's the
     # idiomatic way to exit in Click, allowing for proper context cleanup and better testability.
+    if should_skip_commit_source(commit_source):
+        log.debug(f"Skipping commit generation for commit_source={commit_source!r}")
+        click.get_current_context().exit(0)
+
     if is_reversion(output_file):
         click.get_current_context().exit(0)
 

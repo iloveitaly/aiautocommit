@@ -212,7 +212,7 @@ Optional scopes (e.g., `feat(api):`):
 prepare-commit-msg:
   commands:
     aiautocommit:
-      run: aiautocommit commit --output-file "{1}"
+      run: aiautocommit commit --output-file "{1}" --commit-source "{2}"
       interactive: true
       env:
         # without this, lefthook will run in an infinite loop

@@ -28,4 +28,4 @@ if [ -n "$COMMIT_SOURCE" ]; then
   exit 0
 fi
 
-aiautocommit commit --output-file "$COMMIT_MSG_FILE"
+aiautocommit commit --output-file "$COMMIT_MSG_FILE" --commit-source "$COMMIT_SOURCE"
