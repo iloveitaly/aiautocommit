@@ -7,6 +7,14 @@
 
 
 
+## [0.31.0](https://github.com/iloveitaly/aiautocommit/compare/v0.30.0...v0.31.0) (2026-11-29)
+
+
+### Features
+
+* **cli:** add --commit-source option to skip generation ([d38f365](https://github.com/iloveitaly/aiautocommit/commit/d38f365c7ce72f459599fce3e3c67deb4a5e33ec))
+* **commit:** add --commit-source option to skip pre-supplied messages ([d38f365](https://github.com/iloveitaly/aiautocommit/commit/d38f365c7ce72f459599fce3e3c67deb4a5e33ec))
+
 ## [0.30.0](https://github.com/iloveitaly/aiautocommit/compare/v0.29.0...v0.30.0) (2026-11-12)
 
 
