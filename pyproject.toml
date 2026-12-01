@@ -1,6 +1,6 @@
 [project]
 name = "aiautocommit"
-version = "0.31.0"
+version = "0.32.0"
 description = "AI generated commit messages"
 license = "MIT"
 keywords = ["git", "commit", "automation", "ai", "openai", "gemini", "anthropic"]
