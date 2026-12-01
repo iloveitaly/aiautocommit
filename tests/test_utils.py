@@ -6,6 +6,8 @@ import pytest
 
 from aiautocommit.utils import (
     get_current_branch,
+    get_git_common_dir,
+    get_git_dir,
     get_git_toplevel,
     render_tag,
     run_command,
@@ -35,7 +37,6 @@ def test_run_command_uses_custom_timing_label():
 
 
 def test_run_command_failure():
-
     with pytest.raises(subprocess.CalledProcessError):
         run_command(["ls", "/non-existent-directory-12345"], check=True)
 
@@ -47,7 +48,6 @@ def test_run_command_error():
 
 def test_get_current_branch():
     branch = get_current_branch()
-    # In a git repo, this should return something
     assert branch is not None
 
 
@@ -60,7 +60,9 @@ def _init_git_repo(path: Path) -> None:
 def test_get_git_toplevel_repo_root(tmp_path, monkeypatch):
     _init_git_repo(tmp_path)
     monkeypatch.chdir(tmp_path)
-    assert get_git_toplevel().resolve() == tmp_path.resolve()
+    toplevel = get_git_toplevel()
+    assert toplevel is not None
+    assert toplevel.resolve() == tmp_path.resolve()
 
 
 def test_get_git_toplevel_from_subdirectory(tmp_path, monkeypatch):
@@ -68,12 +70,16 @@ def test_get_git_toplevel_from_subdirectory(tmp_path, monkeypatch):
     nested = tmp_path / "src" / "pkg"
     nested.mkdir(parents=True)
     monkeypatch.chdir(nested)
-    assert get_git_toplevel().resolve() == tmp_path.resolve()
+    toplevel = get_git_toplevel()
+    assert toplevel is not None
+    assert toplevel.resolve() == tmp_path.resolve()
 
 
 def test_get_git_toplevel_outside_repo(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     assert get_git_toplevel() is None
+    assert get_git_dir() is None
+    assert get_git_common_dir() is None
 
 
 def test_get_git_toplevel_worktree(tmp_path, monkeypatch):
@@ -91,10 +97,14 @@ def test_get_git_toplevel_worktree(tmp_path, monkeypatch):
     nested = worktree / "nested"
     nested.mkdir()
     monkeypatch.chdir(nested)
-    assert get_git_toplevel().resolve() == worktree.resolve()
+    wt_toplevel = get_git_toplevel()
+    assert wt_toplevel is not None
+    assert wt_toplevel.resolve() == worktree.resolve()
 
     monkeypatch.chdir(main)
-    assert get_git_toplevel().resolve() == main.resolve()
+    main_toplevel = get_git_toplevel()
+    assert main_toplevel is not None
+    assert main_toplevel.resolve() == main.resolve()
 
 
 def test_get_git_toplevel_git_missing():

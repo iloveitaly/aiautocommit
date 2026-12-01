@@ -1,7 +1,9 @@
 import subprocess
 from unittest.mock import patch
 
-from aiautocommit import apply_commit_suffix, generate_commit_message, is_git_trailer
+from aiautocommit.ai import generate_commit_message
+from aiautocommit.config import PromptConfig
+from aiautocommit.git import apply_commit_suffix, is_git_trailer, strip_commit_suffix
 
 
 def git_parse_trailers(message: str) -> list[str]:
@@ -117,15 +119,26 @@ def test_non_trailer_suffix_is_appended_as_a_block():
     assert result == "feat: test\n\n\ncustom suffix"
 
 
+def test_strip_commit_suffix():
+    assert (
+        strip_commit_suffix(
+            "feat: add thing\n\nGenerated-by: aiautocommit\n",
+            "Generated-by: aiautocommit",
+        )
+        == "feat: add thing"
+    )
+    assert strip_commit_suffix("feat: add thing\n", "") == "feat: add thing"
+
+
 def test_generate_commit_message_stacks_trailers():
     llm = (
         "docs: update coding instructions and guidelines\n"
         "\n"
         "Dev-Note: LLM instructions have been updated"
     )
-    with patch("aiautocommit.complete", return_value=llm):
-        with patch("aiautocommit.COMMIT_SUFFIX", "Generated-by: aiautocommit"):
-            result = generate_commit_message("some diff")
+    config = PromptConfig(commit_suffix="Generated-by: aiautocommit")
+    with patch("aiautocommit.ai.complete", return_value=llm):
+        result = generate_commit_message("some diff", config)
 
     assert result.endswith(
         "Dev-Note: LLM instructions have been updated\nGenerated-by: aiautocommit"

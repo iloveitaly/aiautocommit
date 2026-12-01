@@ -40,7 +40,7 @@ jobs:
       - name: Sync uv.lock
         run: |
           uv lock
-          git -c user.name="github-actions[bot]" -c user.email="github-actions[bot]@users.noreply.github.com" commit -am "chore(deps): update uv.lock [skip ci]" && git push || true
+          git diff --quiet uv.lock || (git -c user.name="github-actions[bot]" -c user.email="github-actions[bot]@users.noreply.github.com" commit -m "chore(deps): update uv.lock [skip ci]" uv.lock && git push)
 
   release-please:
     runs-on: ubuntu-latest
@@ -96,6 +96,10 @@ jobs:
         run: uv run ${{ github.event.repository.name }} --help
       - run: uv run ${{ github.event.repository.name }} output-prompt
       - run: uv run ${{ github.event.repository.name }} output-exclusions
-      - run: uv run ${{ github.event.repository.name }} dump-prompts
-      - run: uv run ${{ github.event.repository.name }} install
+      - name: Smoke test dump-prompts and install in temp repo
+        run: |
+          tmp_repo=$(mktemp -d)
+          git -C "$tmp_repo" init
+          (cd "$tmp_repo" && "$GITHUB_WORKSPACE/.venv/bin/aiautocommit" dump-prompts && "$GITHUB_WORKSPACE/.venv/bin/aiautocommit" install)
+          rm -rf "$tmp_repo"
       - run: just test

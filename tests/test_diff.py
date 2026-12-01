@@ -1,29 +1,65 @@
 from pathlib import Path
 
-from aiautocommit import configure_prompts, get_diff, get_diff_size, sort_git_diff
+from aiautocommit.config import load_prompt_config
+from aiautocommit.diff import (
+    _decode_diff_bytes,
+    build_exclusion_pathspecs,
+    get_diff,
+    get_diff_size,
+    sort_git_diff,
+)
 
 
 def test_get_diff_exclusion_glob(git_repo):
-    # Setup a custom config with the glob pattern
     config_dir = Path("custom_config")
     config_dir.mkdir()
     (config_dir / "excluded_files.txt").write_text("mise*lock")
     (config_dir / "commit_prompt.txt").write_text("prompt")
-    configure_prompts(config_dir=str(config_dir))
+    config = load_prompt_config(config_dir=config_dir)
 
-    # Create and stage a file that should be excluded
     git_repo.create_file("mise.dev.lock", "changed content")
     git_repo.git_add("mise.dev.lock")
 
-    # Create and stage a file that should NOT be excluded
     git_repo.create_file("main.py", "print('hello')")
     git_repo.git_add("main.py")
 
-    diff = get_diff()
+    diff = get_diff(config.excluded_files)
 
-    # The diff should contain main.py but NOT mise.dev.lock
     assert "main.py" in diff
     assert "mise.dev.lock" not in diff
+
+
+def test_exclusion_pathspec_does_not_match_suffix_substring(git_repo):
+    git_repo.create_file("uv.lock", "lock content\n")
+    git_repo.create_file("luv.lock", "real code\n")
+    git_repo.git_add("uv.lock")
+    git_repo.git_add("luv.lock")
+
+    diff = get_diff(["uv.lock"])
+    assert "a/uv.lock" not in diff
+    assert "a/luv.lock" in diff
+
+
+def test_build_exclusion_pathspecs():
+    assert build_exclusion_pathspecs([]) == []
+    assert build_exclusion_pathspecs(["uv.lock", "dir/foo.txt"]) == [
+        "--",
+        ":(exclude,glob)**/uv.lock",
+        ":(exclude,glob)dir/foo.txt",
+    ]
+
+
+def test_decode_diff_bytes_keeps_utf8_when_mixed_with_binary_bytes():
+    raw = (
+        b"diff --git a/good.py b/good.py\n"
+        b"@@ -1 +1 @@\n+print('ok')\n"
+        b"diff --git a/bad.bin b/bad.bin\n"
+        b"@@ -0,0 +1 @@\n+\x80\x81\x82\n"
+    )
+    decoded = _decode_diff_bytes(raw)
+    assert "print('ok')" in decoded
+    assert "diff --git a/bad.bin b/bad.bin" in decoded
+    assert "[binary or non-UTF-8 file omitted]" in decoded
 
 
 def test_get_diff_size():

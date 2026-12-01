@@ -8,7 +8,7 @@ from structlog_config import configure_logger
 DEFAULT_LOG_LEVEL = "WARNING"
 
 
-def ignore_log_level_env():
+def ignore_log_level_env() -> None:
     """
     Ensure structlog-config only respects AIAUTOCOMMIT_LOG_LEVEL, not a generic LOG_LEVEL.
     Defaults to WARNING when AIAUTOCOMMIT_LOG_LEVEL is not set.
@@ -35,9 +35,10 @@ def setup_logging():
 
     ignore_log_level_env()
 
-    return configure_logger(
+    configured = configure_logger(
         logger_factory=structlog.PrintLoggerFactory(file=sys.stderr)
     )
+    return configured
 
 
-log = setup_logging()
+log = structlog.get_logger()

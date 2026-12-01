@@ -2,24 +2,19 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import time
-from pathlib import Path
 
 from .log import log
-from .utils import is_default_branch, render_tag, run_command
+from .utils import get_git_common_dir, is_default_branch, render_tag, run_command
 
 # Cache durations in seconds
-PR_CONTENT_CACHE_TTL = 7200  # 2 hours
-NEGATIVE_CACHE_TTL = 3600  # 1 hour
+PR_CONTENT_CACHE_TTL = 7_200
+NEGATIVE_CACHE_TTL = 3_600
+GH_TIMEOUT_SECONDS = 10.0
 
-
-def get_git_dir() -> Path | None:
-    try:
-        return Path(
-            run_command(["git", "rev-parse", "--git-dir"], check=True).stdout.strip()
-        )
-    except Exception:
-        return None
+_CLOSED_PR_STATES = frozenset({"CLOSED", "MERGED"})
+_NOT_FOUND_MARKERS = ("no pull requests found", "could not resolve to a pullrequest")
 
 
 def get_pr_number_from_git_config(branch: str) -> str | None:
@@ -29,9 +24,9 @@ def get_pr_number_from_git_config(branch: str) -> str | None:
             ["git", "config", "--get", f"branch.{branch}.pr-number"],
             check=True,
         )
-        if result.stdout.strip():
-            return result.stdout.strip()
-    except Exception:
+        if value := result.stdout.strip():
+            return value
+    except (subprocess.CalledProcessError, FileNotFoundError):
         pass
 
     # Check upstream tracking ref for a PR number
@@ -45,15 +40,46 @@ def get_pr_number_from_git_config(branch: str) -> str | None:
         match = re.search(r"refs/pull/(\d+)/head", ref)
         if match:
             return match.group(1)
-    except Exception:
+    except (subprocess.CalledProcessError, FileNotFoundError):
         pass
 
     return None
 
 
+def _fetch_gh_pr(target: str) -> subprocess.CompletedProcess | None:
+    try:
+        return run_command(
+            [
+                "gh",
+                "pr",
+                "view",
+                target,
+                "--json",
+                "number,title,body,state",
+            ],
+            check=False,
+            timeout=GH_TIMEOUT_SECONDS,
+        )
+    except (subprocess.TimeoutExpired, OSError) as exc:
+        log.debug("gh pr view failed", target=target, error=str(exc))
+        return None
+
+
+def _is_not_found_stderr(stderr: str | None) -> bool:
+    lowered = (stderr or "").lower()
+    return any(marker in lowered for marker in _NOT_FOUND_MARKERS)
+
+
+def _format_pr_markdown(number: str, title: str, body: str) -> str:
+    parts = [render_tag("pull_request_title", f"PR #{number}: {title}")]
+    if body:
+        parts.append(render_tag("pull_request_description", body))
+    return "\n".join(parts) + "\n"
+
+
 def get_pull_request_context(branch: str) -> str | None:
-    """
-    Fetch the pull request context for the given branch.
+    """Fetch the pull request context for the given branch.
+
     Requires AIAUTOCOMMIT_INCLUDE_PR_CONTEXT environment variable to be truthy.
     """
     if os.environ.get("AIAUTOCOMMIT_INCLUDE_PR_CONTEXT", "false").lower() not in (
@@ -67,10 +93,10 @@ def get_pull_request_context(branch: str) -> str | None:
         return None
 
     if is_default_branch(branch):
-        log.debug(f"On default branch '{branch}', skipping PR context fetch")
+        log.debug("skipping pr context fetch on default branch", branch=branch)
         return None
 
-    git_dir = get_git_dir()
+    git_dir = get_git_common_dir()
     if not git_dir:
         return None
 
@@ -78,83 +104,109 @@ def get_pull_request_context(branch: str) -> str | None:
     cache_dir.mkdir(parents=True, exist_ok=True)
 
     pr_number = get_pr_number_from_git_config(branch)
+    from_git_config = pr_number is not None
     if pr_number:
-        log.debug(f"Found PR #{pr_number} in git config for branch {branch}")
+        log.debug("found pr number in git config", pr_number=pr_number, branch=branch)
 
-    # Check for negative cache
-    # To prevent slow `gh` calls on branches without PRs
-    # We create a not_found marker
     safe_branch = re.sub(r"[^a-zA-Z0-9_.-]", "_", branch)
     not_found_cache = cache_dir / f"not_found_{safe_branch}_pull_request.md"
 
     if not pr_number and not_found_cache.exists():
-        # Check if the cache is still valid
         if time.time() - not_found_cache.stat().st_mtime < NEGATIVE_CACHE_TTL:
-            log.debug(f"Hit negative cache for branch {branch}, skipping PR fetch")
+            log.debug("hit negative pr cache", branch=branch)
             return None
-        else:
-            # Stale negative cache, remove it
-            not_found_cache.unlink(missing_ok=True)
+        not_found_cache.unlink(missing_ok=True)
 
-    # If we have a PR number, check the cache
+    stale_cached_content: str | None = None
     if pr_number:
         cache_file = cache_dir / f"{pr_number}_pull_request.md"
         if cache_file.exists():
-            # Check if the cache is still valid
             if time.time() - cache_file.stat().st_mtime < PR_CONTENT_CACHE_TTL:
-                log.debug(f"Hit PR cache for PR #{pr_number}")
+                log.debug("hit pr cache", pr_number=pr_number)
                 return cache_file.read_text(encoding="utf-8")
-            else:
-                # Stale cache, we'll fetch a fresh copy
-                cache_file.unlink(missing_ok=True)
+            stale_cached_content = cache_file.read_text(encoding="utf-8")
 
-    # Fallback: Query GitHub API via gh
     if not shutil.which("gh"):
         log.error(
-            "GitHub CLI (gh) is not installed or not in PATH, but AIAUTOCOMMIT_INCLUDE_PR_CONTEXT is enabled."
+            "gh cli not found while AIAUTOCOMMIT_INCLUDE_PR_CONTEXT is enabled",
         )
-        return None
+        return stale_cached_content
+
+    target = pr_number if pr_number else branch
+    log.debug("querying github pr info", target=target)
+    result = _fetch_gh_pr(target)
+
+    if result is None:
+        return stale_cached_content
+
+    if result.returncode != 0:
+        if _is_not_found_stderr(result.stderr):
+            not_found_cache.write_text("<!-- error: not_found -->\n", encoding="utf-8")
+        else:
+            log.debug(
+                "transient gh failure",
+                returncode=result.returncode,
+                stderr=(result.stderr or "").strip(),
+            )
+        return stale_cached_content
 
     try:
-        # Use branch name if we don't have a PR number
-        target = pr_number if pr_number else branch
+        pr_data = json.loads(result.stdout)
+    except json.JSONDecodeError as exc:
+        log.debug("invalid gh json response", error=str(exc))
+        return stale_cached_content
 
-        log.debug(f"Querying GitHub API for PR info on {target}")
-        result = run_command(
-            ["gh", "pr", "view", target, "--json", "number,title,body"],
-            check=False,
-        )
-
-        if result.returncode == 0:
-            pr_data = json.loads(result.stdout)
-            number = str(pr_data.get("number"))
-            title = pr_data.get("title", "")
-            body = pr_data.get("body", "")
-
-            # Save PR number to git config for next time
-            if not pr_number:
-                run_command(
-                    ["git", "config", "--local", f"branch.{branch}.pr-number", number],
-                    check=False,
-                )
-
-            md_content = (
-                render_tag("pull_request_title", f"PR #{number}: {title}")
-                + "\n"
-                + render_tag("pull_request_description", body)
-                + "\n"
+    state = (pr_data.get("state") or "").upper()
+    if state in _CLOSED_PR_STATES:
+        if from_git_config and pr_number:
+            # Stored branch.<branch>.pr-number may belong to an older merged/closed PR
+            run_command(
+                ["git", "config", "--local", "--unset", f"branch.{branch}.pr-number"],
+                check=False,
             )
+            (cache_dir / f"{pr_number}_pull_request.md").unlink(missing_ok=True)
+            stale_cached_content = None
+            pr_number = None
 
-            # Cache the PR description
-            cache_file = cache_dir / f"{number}_pull_request.md"
-            cache_file.write_text(md_content, encoding="utf-8")
+            retry_result = _fetch_gh_pr(branch)
+            if retry_result is None or retry_result.returncode != 0:
+                if retry_result is not None and _is_not_found_stderr(
+                    retry_result.stderr
+                ):
+                    not_found_cache.write_text(
+                        "<!-- error: not_found -->\n", encoding="utf-8"
+                    )
+                return None
 
-            return md_content
+            try:
+                pr_data = json.loads(retry_result.stdout)
+            except json.JSONDecodeError:
+                return None
+
+            if (pr_data.get("state") or "").upper() in _CLOSED_PR_STATES:
+                not_found_cache.write_text(
+                    "<!-- error: not_found -->\n", encoding="utf-8"
+                )
+                return None
         else:
-            # PR not found or error, create negative cache
             not_found_cache.write_text("<!-- error: not_found -->\n", encoding="utf-8")
             return None
 
-    except Exception as e:
-        log.debug(f"Failed to fetch PR info: {e}")
-        return None
+    raw_number = pr_data.get("number")
+    number = str(raw_number) if raw_number is not None else ""
+    title = (pr_data.get("title") or "").strip()
+    body = (pr_data.get("body") or "").strip()
+
+    if not number:
+        return stale_cached_content
+
+    if not pr_number:
+        run_command(
+            ["git", "config", "--local", f"branch.{branch}.pr-number", number],
+            check=False,
+        )
+
+    md_content = _format_pr_markdown(number, title, body)
+    cache_file = cache_dir / f"{number}_pull_request.md"
+    cache_file.write_text(md_content, encoding="utf-8")
+    return md_content

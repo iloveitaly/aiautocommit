@@ -1,4 +1,3 @@
-import functools
 from contextlib import ContextDecorator
 from time import perf_counter
 
@@ -21,7 +20,6 @@ class log_execution_time(ContextDecorator):
         """
         :param msg: message to log, normally a function name
         """
-
         self.msg = msg
 
     def __enter__(self):
@@ -37,29 +35,3 @@ class log_execution_time(ContextDecorator):
             execution_time=elapsed,
             function_name=self.msg,
         )
-
-
-def log_time(msg: str | None = None):
-    """
-    Decorator that debug logs the execution time of a function.
-
-    >>> @log_time()
-    >>> def my_function():
-    >>>    pass
-
-    >>> @log_time('My custom message')
-    >>> def my_function():
-    >>>    pass
-    """
-
-    def decorator(func):
-        function_name = func.__name__
-
-        @functools.wraps(func)
-        def wrapper(*args, **kwargs):
-            with log_execution_time(msg or function_name):
-                return func(*args, **kwargs)
-
-        return wrapper
-
-    return decorator

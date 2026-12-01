@@ -1,4 +1,5 @@
 #!/bin/sh
+# managed-by: aiautocommit
 
 # $1 is the path to a commit message file
 # $2 is the source of the commit message (message, template, merge, squash, commit)
@@ -22,9 +23,9 @@ if ! command -v aiautocommit >/dev/null 2>&1; then
   exit 0
 fi
 
-# Only run aiautocommit if there is no specific source (i.e. normal git commit).
-# This prevents overwriting manual messages (-m), merge messages, etc.
-if [ -n "$COMMIT_SOURCE" ]; then
+# Only run aiautocommit when no pre-supplied commit message exists.
+# Allow `template` so comment-only commit.template files still trigger generation.
+if [ -n "$COMMIT_SOURCE" ] && [ "$COMMIT_SOURCE" != "template" ]; then
   exit 0
 fi
 

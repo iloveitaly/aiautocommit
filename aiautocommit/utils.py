@@ -38,10 +38,11 @@ def safe_git_diff_cmd() -> list[str]:
 
 
 def run_command(
-    args: list[str],
+    args: Sequence[str],
     check: bool = False,
     capture_output: bool = True,
     text: bool = True,
+    errors: str | None = None,
     timeout: float | None = None,
     env: dict[str, str] | None = None,
     cwd: str | Path | None = None,
@@ -56,6 +57,7 @@ def run_command(
         check: If True, raise CalledProcessError if return code is non-zero
         capture_output: If True, capture stdout and stderr
         text: If True, decode stdout and stderr as text
+        errors: Error handling mode when text=True
         timeout: Timeout in seconds
         env: Environment variables
         cwd: Current working directory
@@ -65,23 +67,51 @@ def run_command(
     Returns:
         CompletedProcess object
     """
-    with log_execution_time(timing_label or f"Running command: {args}"):
+    with log_execution_time(timing_label or f"Running command: {list(args)}"):
         try:
             return subprocess.run(
-                args,
+                list(args),
                 check=check,
                 capture_output=capture_output,
                 text=text,
+                errors=errors,
                 timeout=timeout,
                 env=env,
                 cwd=cwd,
                 input=input,
             )
         except subprocess.CalledProcessError as e:
-            log.debug(f"Command failed with exit code {e.returncode}")
-            if e.stderr:
-                log.debug(f"Stderr: {e.stderr.strip()}")
+            stderr_value = (
+                e.stderr.strip() if isinstance(e.stderr, str) and e.stderr else None
+            )
+            log.debug(
+                "command failed",
+                returncode=e.returncode,
+                stderr=stderr_value,
+            )
             raise
+
+
+def get_git_dir() -> Path | None:
+    """Return the git directory path for the current repo or worktree, or None."""
+    try:
+        result = run_command(["git", "rev-parse", "--git-dir"], check=True)
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return None
+
+    git_dir = result.stdout.strip()
+    return Path(git_dir) if git_dir else None
+
+
+def get_git_common_dir() -> Path | None:
+    """Return the shared git common directory path, or None if not inside a git repo."""
+    try:
+        result = run_command(["git", "rev-parse", "--git-common-dir"], check=True)
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return None
+
+    common_dir = result.stdout.strip()
+    return Path(common_dir) if common_dir else None
 
 
 def get_git_toplevel() -> Path | None:
@@ -104,9 +134,11 @@ def get_current_branch() -> str | None:
     """Get the name of the current git branch."""
     try:
         result = run_command(["git", "rev-parse", "--abbrev-ref", "HEAD"], check=True)
-        return result.stdout.strip()
-    except Exception:
+    except (subprocess.CalledProcessError, FileNotFoundError):
         return None
+
+    branch = result.stdout.strip()
+    return branch or None
 
 
 def get_default_branch() -> str | None:

@@ -2,10 +2,10 @@ from unittest.mock import MagicMock, patch
 
 from pydantic_ai.models.google import GoogleModel
 
-from aiautocommit import complete
+from aiautocommit.ai import complete
 
 
-@patch("aiautocommit.Agent")
+@patch("aiautocommit.ai.Agent")
 def test_complete_gemini_thinking_config(MockAgent):
     mock_agent_instance = MockAgent.return_value
     mock_agent_instance.model = MagicMock(spec=GoogleModel)
@@ -13,11 +13,11 @@ def test_complete_gemini_thinking_config(MockAgent):
 
     complete("test prompt", "test diff")
 
-    args, kwargs = mock_agent_instance.run_sync.call_args
+    _args, kwargs = mock_agent_instance.run_sync.call_args
     assert kwargs["model_settings"]["thinking"] == "low"
 
 
-@patch("aiautocommit.Agent")
+@patch("aiautocommit.ai.Agent")
 def test_complete_non_gemini_no_config(MockAgent):
     mock_agent_instance = MockAgent.return_value
     mock_agent_instance.model = MagicMock()
@@ -25,5 +25,5 @@ def test_complete_non_gemini_no_config(MockAgent):
 
     complete("test prompt", "test diff")
 
-    args, kwargs = mock_agent_instance.run_sync.call_args
+    _args, kwargs = mock_agent_instance.run_sync.call_args
     assert kwargs.get("model_settings") is None
