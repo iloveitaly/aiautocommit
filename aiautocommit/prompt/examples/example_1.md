@@ -21,6 +21,6 @@ index a34433f..01d2e9f 100755
 - primary change: fix tmux session creation when tmux is only available via its full path
 </diffAnalysis>
 <commitMessage>
-fix: use full path to tmux in .tmux-shell.sh
+fix: use absolute binary path for session startup
 </commitMessage>
 </example>

@@ -55,6 +55,6 @@ index ba4be51..2bbb33b 100644
 - primary change: add a helper that extracts a file or folder from a GitHub repository URL
 </diffAnalysis>
 <commitMessage>
-feat: git-extract function to download a folder or file from a git repo
+feat: add helper to extract paths from GitHub repos
 </commitMessage>
 </example>

@@ -161,10 +161,14 @@ index a31db12..d487410 100644
 </diff>
 <diffAnalysis>
 - medium diff
-- omit body
+- include body
 - primary change: expand upload flows to support multiple storage targets and expose new related endpoints
 </diffAnalysis>
 <commitMessage>
-feat: sas for multiple storage containers, upload endpoints and expanded settings endpoint
+feat(uploads): support multi-container SAS upload flows
+
+- Parameterize SAS token generation by upload target to isolate storage containers
+- Add upload endpoints for example notes and intake documents
+- Return doctor note schemas from the settings endpoint
 </commitMessage>
 </example>

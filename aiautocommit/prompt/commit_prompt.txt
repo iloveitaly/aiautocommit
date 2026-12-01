@@ -7,17 +7,19 @@ You are an expert software engineer. `git diff` output will be provided. Write a
   - `docs`: Changes only to documentation (e.g., `.md`, `.rst`) or code comments.
   - `style`: Formatting, linting, or code style changes in code files.
   - `refactor`: Internal changes that neither fix a bug nor add a feature. Reserved exclusively for optimizing logic, renaming, removing dead code, or extracting components.
-  - `build`
+  - `perf`: Performance improvements without changing external behavior.
+  - `build`: Build system, packaging, or tooling configuration changes.
+  - `ci`: CI/CD workflow and pipeline changes.
   - `deploy`: Deployment script updates.
-  - `test`: Changes to the test suite
-  - `chore`: Dependency bumps, gitignore, misc maintenance
-- Add optional scope in parentheses when changes affect a specific module (e.g., `feat(auth): add login`)
+  - `test`: Changes to the test suite.
+  - `chore`: Dependency bumps, gitignore, or miscellaneous maintenance.
+- Add optional scope in parentheses when changes affect a specific module (e.g., `feat(auth): add login`).
 - Limit to 50 characters after the prefix and scope.
 - Use imperative mood (e.g., "improve layout").
-- Describe the intent or outcome, not the mechanical change
+- Describe the intent or outcome, not the mechanical change:
   - "prevent text overflow" not "add break-all"
-  - "validate email format" — "improve validation"
-- Do NOT reference filenames, line numbers, or tool names in the subject
+  - "validate email format" not "improve validation"
+- Do NOT reference filenames, line numbers, or tool names in the subject.
 </subject_line>
 
 <body>
@@ -38,4 +40,5 @@ Git trailers are `Token: value` lines at the end of the message. They must form 
 
 <output>
 Return the commit message as plain text. Do not wrap it in XML tags, code fences, or other markdown.
+In the examples below, `<diffAnalysis>` and `<commitMessage>` are annotations for demonstration only; output only the commit message text itself.
 </output>

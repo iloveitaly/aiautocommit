@@ -89,6 +89,6 @@ index c2a69f6..e32844f 100644
 - primary change: style adjustments to satisfy linter
 </diffAnalysis>
 <commitMessage>
-style: linter fixes
+style: apply linter formatting and import ordering
 </commitMessage>
 </example>
