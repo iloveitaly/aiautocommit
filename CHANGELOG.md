@@ -7,6 +7,18 @@
 
 
 
+## [0.32.0](https://github.com/iloveitaly/aiautocommit/compare/v0.31.0...v0.32.0) (2026-12-01)
+
+
+### Features
+
+* **prompt:** refine commit rules, examples, and exclusions ([1d24f06](https://github.com/iloveitaly/aiautocommit/commit/1d24f06fa527f86a632ad20cd96397b13eac4a4c))
+
+
+### Documentation
+
+* update configuration and env var documentation ([67d4ff1](https://github.com/iloveitaly/aiautocommit/commit/67d4ff1237b1d84242d9fa90d979ab98806fb21e))
+
 ## [0.31.0](https://github.com/iloveitaly/aiautocommit/compare/v0.30.0...v0.31.0) (2026-11-29)
 
 
