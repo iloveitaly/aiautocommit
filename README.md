@@ -125,8 +125,8 @@ aiautocommit global-ignores
 aiautocommit looks for configuration files in these locations (in priority order):
 
 * `.aiautocommit` in git root (or current directory) — as a **directory** for full config, or a **file** to append to the default prompt
-* $XDG_CONFIG_HOME/aiautocommit/ (defaults to ~/.config/aiautocommit/)
-* Custom path via aiautocommit_CONFIG environment variable
+* Custom path via `AIAUTOCOMMIT_CONFIG` environment variable
+* `$XDG_CONFIG_HOME/aiautocommit/` (defaults to `~/.config/aiautocommit/`)
 
 To get started with customization:
 
@@ -172,7 +172,7 @@ echo "Always include the ticket number from the branch name in the subject line.
 
 This is the simplest way to add project-specific instructions without duplicating the full default prompt.
 
-### Installing Pre-commit Hook
+### Installing Git Hook
 
 To automatically generate commit messages during git commits:
 
@@ -233,6 +233,7 @@ All environment variables used by `aiautocommit` or its providers can be prefixe
 * `AIAUTOCOMMIT_AI_KEY`: **Universal API key.** `aiautocommit` internally maps this to the correct provider-specific variable (e.g., `GOOGLE_API_KEY`, `OPENAI_API_KEY`) based on your active model.
 * `AIAUTOCOMMIT_MODEL`: AI model to use, in `provider:model` format (default: `google:gemini-4-hydrogen`). Examples: `anthropic:claude-3-5-sonnet-latest`, `openai:gpt-4o`.
 * `AIAUTOCOMMIT_CONFIG`: Custom config directory path
+* `AIAUTOCOMMIT_PROMPT_CUTOFF`: Maximum diff character count sent to the AI (`40000` by default, or `*` for no limit)
 * `AIAUTOCOMMIT_LOG_LEVEL`: Logging verbosity (default: `WARNING`)
 * `AIAUTOCOMMIT_LOG_PATH`: Custom log file path
 
