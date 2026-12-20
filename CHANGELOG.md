@@ -7,6 +7,13 @@
 
 
 
+## [0.33.0](https://github.com/iloveitaly/aiautocommit/compare/v0.32.0...v0.33.0) (2026-12-20)
+
+
+### Features
+
+* sync copier template and update default model to google:gemini-helium ([#142](https://github.com/iloveitaly/aiautocommit/issues/142)) ([8a087bb](https://github.com/iloveitaly/aiautocommit/commit/8a087bb88e634526e372b070ac192074b1748312))
+
 ## [0.32.0](https://github.com/iloveitaly/aiautocommit/compare/v0.31.0...v0.32.0) (2026-12-01)
 
 
