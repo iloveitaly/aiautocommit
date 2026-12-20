@@ -11,14 +11,16 @@ from tests.utils import GitTestMixin
 
 
 @pytest.fixture(autouse=True)
-def clean_env(tmp_path: Path):
+def clean_env(tmp_path: Path, request: pytest.FixtureRequest):
     """Isolate environment variables, XDG config, logger level, and warning filters."""
     old_env = os.environ.copy()
     old_level = logging.getLogger().level
 
-    for key in list(os.environ.keys()):
-        if key.startswith("AIAUTOCOMMIT_"):
-            del os.environ[key]
+    # integration tests need the caller's AIAUTOCOMMIT_* API key and config
+    if request.node.get_closest_marker("integration") is None:
+        for key in list(os.environ.keys()):
+            if key.startswith("AIAUTOCOMMIT_"):
+                del os.environ[key]
 
     # Prevent user-level ~/.config/aiautocommit from leaking into tests
     os.environ["XDG_CONFIG_HOME"] = str(tmp_path / "xdg_config")

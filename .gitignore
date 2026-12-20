@@ -142,21 +142,9 @@ tmp/
 !/.cursor/environment.json
 
 # START AI INSTRUCTION IGNORES
-/.agents/rules/general.md
-/.agents/rules/justfiles.md
-/.agents/rules/mise.md
-/.agents/rules/python.md
-/.claude/rules/general.md
-/.claude/rules/justfiles.md
-/.claude/rules/mise.md
-/.claude/rules/python.md
 /.cursor/rules/general.mdc
 /.cursor/rules/justfiles.mdc
 /.cursor/rules/mise.mdc
 /.cursor/rules/python.mdc
-/.github/copilot-instructions.md
-/.github/instructions/justfiles.instructions.md
-/.github/instructions/mise.instructions.md
-/.github/instructions/python.instructions.md
 /AGENTS.md
 # END AI INSTRUCTION IGNORES

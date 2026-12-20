@@ -66,4 +66,5 @@ class TestIntegration(GitTestMixin):
             assert result.exit_code == 0
             message = result.output.strip()
             assert message
+            assert not message.startswith("# aiautocommit:")
             assert message != "style: whitespace change"
