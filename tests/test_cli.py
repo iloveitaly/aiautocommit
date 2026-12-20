@@ -4,6 +4,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
+from click.testing import CliRunner
 
 from aiautocommit import main
 from aiautocommit.ai import complete, format_error_json
@@ -17,20 +18,22 @@ from aiautocommit.git import git_commit, should_skip_commit_source
 from aiautocommit.utils import get_git_dir
 from aiautocommit.version import get_cli_version, is_local_source_checkout
 
+from tests.utils import GitTestMixin
 
-def test_update_env_variables():
+
+def test_update_env_variables() -> None:
     with patch.dict(os.environ, {"AIAUTOCOMMIT_TEST_VAR_123": "new_value"}):
         update_env_variables()
         assert os.environ.get("TEST_VAR_123") == "new_value"
 
 
-def test_update_env_variables_precedence():
+def test_update_env_variables_precedence() -> None:
     with patch.dict(os.environ, {"AIAUTOCOMMIT_TEST_VAR": "new", "TEST_VAR": "old"}):
         update_env_variables()
         assert os.environ["TEST_VAR"] == "new"
 
 
-def test_output_prompt(runner):
+def test_output_prompt(runner: CliRunner) -> None:
     result = runner.invoke(main, ["output-prompt"])
     assert result.exit_code == 0
     assert result.output.strip() != ""
@@ -44,7 +47,7 @@ def test_output_prompt(runner):
     assert "## Examples" not in result.output
 
 
-def test_output_exclusions(runner):
+def test_output_exclusions(runner: CliRunner) -> None:
     result = runner.invoke(main, ["output-exclusions"])
     assert result.exit_code == 0
     lines = result.output.splitlines()
@@ -55,14 +58,18 @@ def test_output_exclusions(runner):
     assert "[" not in result.output
 
 
-def test_dump_prompts(runner, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+def test_dump_prompts(
+    runner: CliRunner, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.chdir(tmp_path)
     result = runner.invoke(main, ["dump-prompts"])
     assert result.exit_code == 0
     assert Path(".aiautocommit/commit_prompt.txt").exists()
 
 
-def test_dump_prompts_exists(runner, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+def test_dump_prompts_exists(
+    runner: CliRunner, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.chdir(tmp_path)
     Path(".aiautocommit").mkdir()
     Path(".aiautocommit/commit_prompt.txt").write_text("existing")
@@ -72,8 +79,8 @@ def test_dump_prompts_exists(runner, tmp_path: Path, monkeypatch: pytest.MonkeyP
 
 
 def test_dump_prompts_source_missing(
-    runner, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-):
+    runner: CliRunner, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.chdir(tmp_path)
     missing_dir = tmp_path / "does_not_exist"
     with patch("aiautocommit.cli._prompt_source_dir", return_value=missing_dir):
@@ -81,7 +88,7 @@ def test_dump_prompts_source_missing(
         assert "Source prompt directory does not exist" in result.output
 
 
-def test_dump_prompts_to_git_root(runner, git_repo):
+def test_dump_prompts_to_git_root(runner: CliRunner, git_repo: GitTestMixin) -> None:
     Path("subdir").mkdir()
     os.chdir("subdir")
 
@@ -91,7 +98,7 @@ def test_dump_prompts_to_git_root(runner, git_repo):
     assert not Path(".aiautocommit").exists()
 
 
-def test_install(runner, git_repo):
+def test_install(runner: CliRunner, git_repo: GitTestMixin) -> None:
     result = runner.invoke(main, ["install"])
     assert result.exit_code == 0
     assert "Installed prepare-commit-msg hook" in result.output
@@ -109,7 +116,7 @@ def test_install(runner, git_repo):
     assert managed == "true"
 
 
-def test_install_skip_edit(runner, git_repo):
+def test_install_skip_edit(runner: CliRunner, git_repo: GitTestMixin) -> None:
     result = runner.invoke(main, ["install", "--skip-edit"])
     assert result.exit_code == 0
     assert "Installed prepare-commit-msg hook" in result.output
@@ -122,7 +129,7 @@ def test_install_skip_edit(runner, git_repo):
     assert editor == "true"
 
 
-def test_install_no_skip_edit(runner, git_repo):
+def test_install_no_skip_edit(runner: CliRunner, git_repo: GitTestMixin) -> None:
     result = runner.invoke(main, ["install", "--no-skip-edit"])
     assert result.exit_code == 0
     assert "Installed prepare-commit-msg hook" in result.output
@@ -136,7 +143,9 @@ def test_install_no_skip_edit(runner, git_repo):
     assert proc.returncode != 0
 
 
-def test_install_existing_hook_does_not_modify_core_editor(runner, git_repo):
+def test_install_existing_hook_does_not_modify_core_editor(
+    runner: CliRunner, git_repo: GitTestMixin
+) -> None:
     hook_path = Path(".git/hooks/prepare-commit-msg")
     hook_path.write_text("#!/bin/sh\necho custom\n")
 
@@ -153,7 +162,9 @@ def test_install_existing_hook_does_not_modify_core_editor(runner, git_repo):
     assert proc.returncode != 0
 
 
-def test_uninstall_removes_hook_and_unsets_core_editor(runner, git_repo):
+def test_uninstall_removes_hook_and_unsets_core_editor(
+    runner: CliRunner, git_repo: GitTestMixin
+) -> None:
     runner.invoke(main, ["install"])
     assert Path(".git/hooks/prepare-commit-msg").exists()
 
@@ -175,7 +186,9 @@ def test_uninstall_removes_hook_and_unsets_core_editor(runner, git_repo):
     assert "prepare-commit-msg hook not found" in result2.output
 
 
-def test_uninstall_refuses_foreign_hook_without_force(runner, git_repo):
+def test_uninstall_refuses_foreign_hook_without_force(
+    runner: CliRunner, git_repo: GitTestMixin
+) -> None:
     hook_path = Path(".git/hooks/prepare-commit-msg")
     hook_path.write_text("#!/bin/sh\necho custom hook\n")
 
@@ -189,7 +202,7 @@ def test_uninstall_refuses_foreign_hook_without_force(runner, git_repo):
     assert not hook_path.exists()
 
 
-def test_debug_prompt(runner, git_repo):
+def test_debug_prompt(runner: CliRunner, git_repo: GitTestMixin) -> None:
     git_repo.create_file("test.txt", "content")
     git_repo.git_add("test.txt")
     git_repo.git_commit("First commit\n\nGenerated-by: aiautocommit")
@@ -209,7 +222,7 @@ def test_debug_prompt(runner, git_repo):
     assert "git commit message" in result.output
 
 
-def test_version_option(runner):
+def test_version_option(runner: CliRunner) -> None:
     result = runner.invoke(main, ["--version"])
     assert result.exit_code == 0
 
@@ -222,7 +235,7 @@ def test_version_option(runner):
         assert cli_version.endswith(".dev")
 
 
-def test_version_option_configured_model(runner):
+def test_version_option_configured_model(runner: CliRunner) -> None:
     with patch.dict(os.environ, {"AIAUTOCOMMIT_MODEL": "openai:gpt-4o"}):
         result = runner.invoke(main, ["--version"])
 
@@ -230,7 +243,7 @@ def test_version_option_configured_model(runner):
     assert "model: openai:gpt-4o" in result.output
 
 
-def test_complete_truncation():
+def test_complete_truncation() -> None:
     with patch("aiautocommit.ai.Agent") as mock_agent_class:
         mock_agent = mock_agent_class.return_value
         mock_agent.run_sync.return_value.output = "Commit message"
@@ -244,7 +257,7 @@ def test_complete_truncation():
         assert "<diff>" not in call_args
 
 
-def test_complete_truncation_respects_newline_boundary():
+def test_complete_truncation_respects_newline_boundary() -> None:
     with patch("aiautocommit.ai.Agent") as mock_agent_class:
         mock_agent = mock_agent_class.return_value
         mock_agent.run_sync.return_value.output = "Commit message"
@@ -256,7 +269,7 @@ def test_complete_truncation_respects_newline_boundary():
         assert call_args == "line one\nline two\n\n[diff truncated]"
 
 
-def test_complete_returns_none():
+def test_complete_returns_none() -> None:
     with patch("aiautocommit.ai.Agent") as MockAgent:
         mock_agent_instance = MockAgent.return_value
         mock_result = MagicMock()
@@ -265,7 +278,7 @@ def test_complete_returns_none():
         assert complete("prompt", "diff") == ""
 
 
-def test_complete_503_graceful_fallback():
+def test_complete_503_graceful_fallback() -> None:
     from pydantic_ai.exceptions import ModelHTTPError
 
     with patch("aiautocommit.ai.Agent") as mock_agent_class:
@@ -289,7 +302,7 @@ def test_complete_503_graceful_fallback():
         )
 
 
-def test_format_error_json():
+def test_format_error_json() -> None:
     assert format_error_json(None) is None
     assert format_error_json({"error": "test"}) == '{\n  "error": "test"\n}'
     assert format_error_json('{"code": 400}') == '{\n  "code": 400\n}'
@@ -297,7 +310,7 @@ def test_format_error_json():
     assert format_error_json("plain error text") == "plain error text"
 
 
-def test_complete_model_http_error_no_body():
+def test_complete_model_http_error_no_body() -> None:
     from pydantic_ai.exceptions import ModelHTTPError
 
     with patch("aiautocommit.ai.Agent") as mock_agent_class:
@@ -314,7 +327,7 @@ def test_complete_model_http_error_no_body():
         )
 
 
-def test_complete_model_api_error():
+def test_complete_model_api_error() -> None:
     from pydantic_ai.exceptions import ModelAPIError
 
     with patch("aiautocommit.ai.Agent") as mock_agent_class:
@@ -330,7 +343,9 @@ def test_complete_model_api_error():
         )
 
 
-def test_complete_user_error_as_red_message(runner, git_repo):
+def test_complete_user_error_as_red_message(
+    runner: CliRunner, git_repo: GitTestMixin
+) -> None:
     from pydantic_ai.exceptions import UserError
 
     git_repo.create_file("test.txt", "hello\n")
@@ -349,7 +364,9 @@ def test_complete_user_error_as_red_message(runner, git_repo):
     assert "Traceback" not in result.output
 
 
-def test_complete_user_error_in_hook_mode_falls_back(runner, git_repo):
+def test_complete_user_error_in_hook_mode_falls_back(
+    runner: CliRunner, git_repo: GitTestMixin
+) -> None:
     from pydantic_ai.exceptions import UserError
 
     git_repo.create_file("test.txt", "hello\n")
@@ -365,7 +382,7 @@ def test_complete_user_error_in_hook_mode_falls_back(runner, git_repo):
     assert "# aiautocommit: missing API key" in msg_file.read_text()
 
 
-def test_complete_user_error_raises_user_facing_error():
+def test_complete_user_error_raises_user_facing_error() -> None:
     from pydantic_ai.exceptions import UserError
 
     with patch("aiautocommit.ai.Agent") as mock_agent_class:
@@ -374,7 +391,7 @@ def test_complete_user_error_raises_user_facing_error():
             complete("prompt", "diff")
 
 
-def test_git_commit():
+def test_git_commit() -> None:
     with patch("aiautocommit.git.run_command") as mock_run:
         mock_run.return_value.returncode = 0
         result = git_commit("test message")
@@ -383,7 +400,9 @@ def test_git_commit():
         assert "test message" in mock_run.call_args[0][0]
 
 
-def test_git_commit_fallback_overrides_core_editor_true(git_repo):
+def test_git_commit_fallback_overrides_core_editor_true(
+    git_repo: GitTestMixin,
+) -> None:
     subprocess.check_call(["git", "config", "--local", "core.editor", "true"])
 
     mock_true = MagicMock(returncode=0, stdout="true\n")
@@ -403,7 +422,7 @@ def test_git_commit_fallback_overrides_core_editor_true(git_repo):
     assert commit_call.kwargs["env"]["GIT_EDITOR"] == "nano"
 
 
-def test_git_commit_failure():
+def test_git_commit_failure() -> None:
     with patch("aiautocommit.git.run_command") as mock_run:
         mock_result = MagicMock()
         mock_result.returncode = 1
@@ -411,13 +430,13 @@ def test_git_commit_failure():
         assert git_commit("msg") == 1
 
 
-def test_get_git_dir_failure():
+def test_get_git_dir_failure() -> None:
     with patch("aiautocommit.utils.run_command") as mock_run:
         mock_run.side_effect = subprocess.CalledProcessError(1, "cmd")
         assert get_git_dir() is None
 
 
-def test_whitespace_change(runner, git_repo):
+def test_whitespace_change(runner: CliRunner, git_repo: GitTestMixin) -> None:
     git_repo.create_file("test.txt", "hello\n")
     git_repo.git_add("test.txt")
     git_repo.git_commit("initial")
@@ -434,13 +453,15 @@ def test_whitespace_change(runner, git_repo):
     mock_agent_class.assert_not_called()
 
 
-def test_no_changes(runner, git_repo):
+def test_no_changes(runner: CliRunner, git_repo: GitTestMixin) -> None:
     result = runner.invoke(main, ["commit", "--print-message"])
     assert result.exit_code == 1
     assert "No changes staged" in result.output
 
 
-def test_no_changes_in_hook_mode_allows_empty_commit(runner, git_repo):
+def test_no_changes_in_hook_mode_allows_empty_commit(
+    runner: CliRunner, git_repo: GitTestMixin
+) -> None:
     msg_file = Path("COMMIT_EDITMSG")
     msg_file.write_text("# empty commit\n")
     result = runner.invoke(main, ["commit", "--output-file", str(msg_file)])
@@ -448,7 +469,7 @@ def test_no_changes_in_hook_mode_allows_empty_commit(runner, git_repo):
     assert msg_file.read_text() == "# empty commit\n"
 
 
-def test_static_commit_python(runner, git_repo):
+def test_static_commit_python(runner: CliRunner, git_repo: GitTestMixin) -> None:
     git_repo.create_file("uv.lock", "content\n")
     git_repo.git_add("uv.lock")
     git_repo.cleanup_commit_editmsg()
@@ -458,7 +479,7 @@ def test_static_commit_python(runner, git_repo):
     assert "chore(deps): update uv.lock" in result.output
 
 
-def test_static_commit_node(runner, git_repo):
+def test_static_commit_node(runner: CliRunner, git_repo: GitTestMixin) -> None:
     git_repo.create_file("package-lock.json", "content\n")
     git_repo.git_add("package-lock.json")
     git_repo.cleanup_commit_editmsg()
@@ -472,7 +493,9 @@ def test_static_commit_node(runner, git_repo):
     "lock_file",
     ["Cargo.lock", "go.sum", "bun.lock", "pdm.lock", "flake.lock"],
 )
-def test_static_commit_all_lockfiles_via_cli(runner, git_repo, lock_file):
+def test_static_commit_all_lockfiles_via_cli(
+    runner: CliRunner, git_repo: GitTestMixin, lock_file: str
+) -> None:
     git_repo.create_file(lock_file, "content\n")
     git_repo.git_add(lock_file)
     git_repo.cleanup_commit_editmsg()
@@ -485,7 +508,9 @@ def test_static_commit_all_lockfiles_via_cli(runner, git_repo, lock_file):
     mock_agent_class.assert_not_called()
 
 
-def test_custom_excluded_only_file_does_not_error(runner, git_repo):
+def test_custom_excluded_only_file_does_not_error(
+    runner: CliRunner, git_repo: GitTestMixin
+) -> None:
     config_dir = Path("config")
     config_dir.mkdir()
     (config_dir / "excluded_files.txt").write_text("*.generated.sql\n")
@@ -502,7 +527,7 @@ def test_custom_excluded_only_file_does_not_error(runner, git_repo):
     assert "chore: update schema.generated.sql" in result.output
 
 
-def test_static_commit_mixed_cli(runner, git_repo):
+def test_static_commit_mixed_cli(runner: CliRunner, git_repo: GitTestMixin) -> None:
     git_repo.create_file("uv.lock", "content\n")
     git_repo.create_file("package-lock.json", "content\n")
     git_repo.git_add("uv.lock")
@@ -514,7 +539,7 @@ def test_static_commit_mixed_cli(runner, git_repo):
     assert "chore(deps): update lock files" in result.output
 
 
-def test_lock_file_not_excluded(runner, git_repo):
+def test_lock_file_not_excluded(runner: CliRunner, git_repo: GitTestMixin) -> None:
     config_dir = Path("config")
     config_dir.mkdir()
     (config_dir / "excluded_files.txt").write_text("")
@@ -533,7 +558,7 @@ def test_lock_file_not_excluded(runner, git_repo):
     assert "AI message" in result.output
 
 
-def test_static_commit_terraform(runner, git_repo):
+def test_static_commit_terraform(runner: CliRunner, git_repo: GitTestMixin) -> None:
     git_repo.create_file(".terraform.lock.hcl", "content\n")
     git_repo.git_add(".terraform.lock.hcl")
     git_repo.cleanup_commit_editmsg()
@@ -543,7 +568,7 @@ def test_static_commit_terraform(runner, git_repo):
     assert "chore(deps): update .terraform.lock.hcl" in result.output
 
 
-def test_commit_binary_file(runner, git_repo):
+def test_commit_binary_file(runner: CliRunner, git_repo: GitTestMixin) -> None:
     binary_path = Path("test.bin")
     binary_path.write_bytes(b"\x80\x81\x82")
     git_repo.git_add("test.bin")
@@ -553,7 +578,9 @@ def test_commit_binary_file(runner, git_repo):
     assert result.exit_code == 0
 
 
-def test_commit_binary_file_exit_path(runner, git_repo):
+def test_commit_binary_file_exit_path(
+    runner: CliRunner, git_repo: GitTestMixin
+) -> None:
     with patch(
         "aiautocommit.cli.get_diff",
         side_effect=UnicodeDecodeError("codec", b"", 0, 1, "reason"),
@@ -563,7 +590,7 @@ def test_commit_binary_file_exit_path(runner, git_repo):
         assert "does not support binary files" in result.output
 
 
-def test_commit_no_internet(runner, git_repo):
+def test_commit_no_internet(runner: CliRunner, git_repo: GitTestMixin) -> None:
     git_repo.create_file("test.py", "print('hello')")
     git_repo.git_add("test.py")
 
@@ -579,7 +606,9 @@ def test_commit_no_internet(runner, git_repo):
         assert "no internet connection" in result.output
 
 
-def test_commit_local_model_skips_internet_check(runner, git_repo):
+def test_commit_local_model_skips_internet_check(
+    runner: CliRunner, git_repo: GitTestMixin
+) -> None:
     git_repo.create_file("test.py", "print('hello')")
     git_repo.git_add("test.py")
 
@@ -596,7 +625,7 @@ def test_commit_local_model_skips_internet_check(runner, git_repo):
         assert "feat: local" in result.output
 
 
-def test_commit_empty_message(runner, git_repo):
+def test_commit_empty_message(runner: CliRunner, git_repo: GitTestMixin) -> None:
     git_repo.create_file("test.py", "print('hello')")
     git_repo.git_add("test.py")
 
@@ -605,7 +634,7 @@ def test_commit_empty_message(runner, git_repo):
         assert result.exit_code == 0
 
 
-def test_commit_performs_git_commit(runner, git_repo):
+def test_commit_performs_git_commit(runner: CliRunner, git_repo: GitTestMixin) -> None:
     git_repo.create_file("test.py", "print('hello')")
     git_repo.git_add("test.py")
     with (
@@ -617,7 +646,7 @@ def test_commit_performs_git_commit(runner, git_repo):
         assert mock_commit.called
 
 
-def test_commit_with_output_file(runner, git_repo):
+def test_commit_with_output_file(runner: CliRunner, git_repo: GitTestMixin) -> None:
     git_repo.create_file("test.py", "print('hello')")
     git_repo.git_add("test.py")
     with patch("aiautocommit.cli.generate_commit_message", return_value="feat: test"):
@@ -626,7 +655,9 @@ def test_commit_with_output_file(runner, git_repo):
         assert Path("out.txt").read_text() == "feat: test"
 
 
-def test_commit_with_existing_output_file(runner, git_repo):
+def test_commit_with_existing_output_file(
+    runner: CliRunner, git_repo: GitTestMixin
+) -> None:
     git_repo.create_file("test.py", "print('hello')")
     git_repo.git_add("test.py")
     out_path = Path("out.txt")
@@ -637,13 +668,13 @@ def test_commit_with_existing_output_file(runner, git_repo):
         assert out_path.read_text() == "feat: test\n\n# existing content"
 
 
-def test_commit_reversion_exit(runner):
+def test_commit_reversion_exit(runner: CliRunner) -> None:
     with patch("aiautocommit.cli.is_reversion", return_value=True):
         result = runner.invoke(main, ["commit"])
         assert result.exit_code == 0
 
 
-def test_main_default_invoke():
+def test_main_default_invoke() -> None:
     from aiautocommit.cli import commit
 
     mock_ctx = MagicMock()
@@ -658,7 +689,7 @@ def test_main_default_invoke():
     "commit_source",
     [None, "", "   ", "{2}", "{10}"],
 )
-def test_should_skip_commit_source_false(commit_source):
+def test_should_skip_commit_source_false(commit_source: str | None) -> None:
     assert should_skip_commit_source(commit_source) is False
 
 
@@ -666,11 +697,13 @@ def test_should_skip_commit_source_false(commit_source):
     "commit_source",
     ["message", "commit", "merge", "squash", "template"],
 )
-def test_should_skip_commit_source_true(commit_source):
+def test_should_skip_commit_source_true(commit_source: str) -> None:
     assert should_skip_commit_source(commit_source) is True
 
 
-def test_should_skip_commit_source_template_comment_only_vs_prefilled(tmp_path: Path):
+def test_should_skip_commit_source_template_comment_only_vs_prefilled(
+    tmp_path: Path,
+) -> None:
     comment_only = tmp_path / "comment_template.txt"
     comment_only.write_text("# Ticket: \n# Please follow style\n")
     assert should_skip_commit_source("template", comment_only) is False
@@ -684,7 +717,9 @@ def test_should_skip_commit_source_template_comment_only_vs_prefilled(tmp_path: 
     "commit_source",
     ["message", "commit", "merge", "squash"],
 )
-def test_commit_skips_when_commit_source_supplied(runner, git_repo, commit_source):
+def test_commit_skips_when_commit_source_supplied(
+    runner: CliRunner, git_repo: GitTestMixin, commit_source: str
+) -> None:
     msg_file = Path("COMMIT_EDITMSG")
     original_bytes = b"manual commit message\n\n# untouched\n"
     msg_file.write_bytes(original_bytes)
@@ -712,7 +747,9 @@ def test_commit_skips_when_commit_source_supplied(runner, git_repo, commit_sourc
     mock_generate.assert_not_called()
 
 
-def test_commit_generates_for_comment_only_template(runner, git_repo):
+def test_commit_generates_for_comment_only_template(
+    runner: CliRunner, git_repo: GitTestMixin
+) -> None:
     git_repo.create_file("test.py", "print('hello')\n")
     git_repo.git_add("test.py")
 
@@ -748,8 +785,8 @@ def test_commit_generates_for_comment_only_template(runner, git_repo):
     ["{2}", ""],
 )
 def test_commit_generates_for_empty_or_placeholder_commit_source(
-    runner, git_repo, commit_source
-):
+    runner: CliRunner, git_repo: GitTestMixin, commit_source: str
+) -> None:
     git_repo.create_file("test.py", "print('hello')\n")
     git_repo.git_add("test.py")
 

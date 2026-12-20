@@ -13,7 +13,7 @@ from tests.utils import GitTestMixin
 @pytest.mark.integration
 class TestIntegration(GitTestMixin):
     @pytest.fixture(autouse=True)
-    def setup(self):
+    def setup(self) -> None:
         self.runner = CliRunner()
         self.model_name = os.environ.get("AIAUTOCOMMIT_MODEL", DEFAULT_MODEL_NAME)
 
@@ -29,8 +29,8 @@ class TestIntegration(GitTestMixin):
         ):
             return
 
-        if os.environ.get("AZURE_OPENAI_API_KEY") and os.environ.get(
-            "AZURE_OPENAI_ENDPOINT"
+        if bool(os.environ.get("AZURE_OPENAI_API_KEY")) and bool(
+            os.environ.get("AZURE_OPENAI_ENDPOINT")
         ):
             if not self.model_name.startswith("azure:"):
                 pytest.skip(
@@ -41,7 +41,7 @@ class TestIntegration(GitTestMixin):
 
     def test_full_generation_cycle(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ):
+    ) -> None:
         """
         Test the full cycle with a real LLM call.
         This verifies that pydantic-ai is correctly configured and can talk to the configured AI provider.

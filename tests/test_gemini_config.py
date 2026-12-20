@@ -6,7 +6,7 @@ from aiautocommit.ai import complete
 
 
 @patch("aiautocommit.ai.Agent")
-def test_complete_gemini_thinking_config(MockAgent):
+def test_complete_gemini_thinking_config(MockAgent: MagicMock) -> None:
     mock_agent_instance = MockAgent.return_value
     mock_agent_instance.model = MagicMock(spec=GoogleModel)
     mock_agent_instance.run_sync.return_value = MagicMock(output="test message")
@@ -18,7 +18,7 @@ def test_complete_gemini_thinking_config(MockAgent):
 
 
 @patch("aiautocommit.ai.Agent")
-def test_complete_non_gemini_no_config(MockAgent):
+def test_complete_non_gemini_no_config(MockAgent: MagicMock) -> None:
     mock_agent_instance = MockAgent.return_value
     mock_agent_instance.model = MagicMock()
     mock_agent_instance.run_sync.return_value = MagicMock(output="test message")

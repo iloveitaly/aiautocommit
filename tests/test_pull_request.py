@@ -12,18 +12,20 @@ from aiautocommit.pull_request import (
     get_pull_request_context,
 )
 
+from tests.utils import GitTestMixin
 
-def test_pr_context_disabled_by_default(git_repo):
+
+def test_pr_context_disabled_by_default(git_repo: GitTestMixin) -> None:
     assert get_pull_request_context("feature/foo") is None
 
 
-def test_pr_context_skips_default_branch(git_repo):
+def test_pr_context_skips_default_branch(git_repo: GitTestMixin) -> None:
     with patch.dict(os.environ, {"AIAUTOCOMMIT_INCLUDE_PR_CONTEXT": "true"}):
         assert get_pull_request_context("master") is None
         assert get_pull_request_context("") is None
 
 
-def test_get_pr_number_from_git_config(git_repo):
+def test_get_pr_number_from_git_config(git_repo: GitTestMixin) -> None:
     subprocess.check_call(["git", "config", "branch.feat/a.pr-number", "42"])
     assert get_pr_number_from_git_config("feat/a") == "42"
 
@@ -32,7 +34,7 @@ def test_get_pr_number_from_git_config(git_repo):
     assert get_pr_number_from_git_config("feat/none") is None
 
 
-def test_pr_context_handles_null_body_and_caches(git_repo):
+def test_pr_context_handles_null_body_and_caches(git_repo: GitTestMixin) -> None:
     gh_proc = MagicMock(
         returncode=0,
         stdout=json.dumps(
@@ -63,7 +65,7 @@ def test_pr_context_handles_null_body_and_caches(git_repo):
     mock_fetch.assert_called_once()
 
 
-def test_pr_context_renders_non_empty_body(git_repo):
+def test_pr_context_renders_non_empty_body(git_repo: GitTestMixin) -> None:
     gh_proc = MagicMock(
         returncode=0,
         stdout=json.dumps(
@@ -92,7 +94,9 @@ def test_pr_context_renders_non_empty_body(git_repo):
     )
 
 
-def test_pr_context_stale_cache_preserved_on_transient_gh_error(git_repo):
+def test_pr_context_stale_cache_preserved_on_transient_gh_error(
+    git_repo: GitTestMixin,
+) -> None:
     cache_dir = Path(".git/aiautocommit")
     cache_dir.mkdir(parents=True, exist_ok=True)
     cache_file = cache_dir / "77_pull_request.md"
@@ -120,7 +124,7 @@ def test_pr_context_stale_cache_preserved_on_transient_gh_error(git_repo):
     assert not not_found.exists()
 
 
-def test_pr_context_negative_cache_only_on_not_found(git_repo):
+def test_pr_context_negative_cache_only_on_not_found(git_repo: GitTestMixin) -> None:
     not_found_err = MagicMock(
         returncode=1,
         stdout="",
@@ -157,7 +161,9 @@ def test_pr_context_negative_cache_only_on_not_found(git_repo):
     mock_fetch2.assert_called_once()
 
 
-def test_pr_context_reused_branch_invalidates_closed_pr(git_repo):
+def test_pr_context_reused_branch_invalidates_closed_pr(
+    git_repo: GitTestMixin,
+) -> None:
     subprocess.check_call(["git", "config", "branch.feature/reused.pr-number", "10"])
 
     closed_proc = MagicMock(
@@ -204,7 +210,7 @@ def test_pr_context_reused_branch_invalidates_closed_pr(git_repo):
     assert stored == "55"
 
 
-def test_pr_context_missing_gh_cli(git_repo):
+def test_pr_context_missing_gh_cli(git_repo: GitTestMixin) -> None:
     with (
         patch.dict(os.environ, {"AIAUTOCOMMIT_INCLUDE_PR_CONTEXT": "true"}),
         patch("aiautocommit.pull_request.shutil.which", return_value=None),

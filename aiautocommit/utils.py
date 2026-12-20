@@ -1,6 +1,7 @@
 import subprocess
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Literal, overload
 
 from .log import log
 from .timing import log_execution_time
@@ -37,6 +38,37 @@ def safe_git_diff_cmd() -> list[str]:
     return [*safe_git_cmd(), "diff", *GIT_SAFE_DIFF_FLAGS, "--staged"]
 
 
+@overload
+def run_command(
+    args: Sequence[str],
+    check: bool = False,
+    capture_output: bool = True,
+    text: Literal[True] = True,
+    errors: str | None = None,
+    timeout: float | None = None,
+    env: dict[str, str] | None = None,
+    cwd: str | Path | None = None,
+    timing_label: str | None = None,
+    input: str | None = None,
+) -> subprocess.CompletedProcess[str]: ...
+
+
+@overload
+def run_command(
+    args: Sequence[str],
+    check: bool = False,
+    capture_output: bool = True,
+    *,
+    text: Literal[False],
+    errors: None = None,
+    timeout: float | None = None,
+    env: dict[str, str] | None = None,
+    cwd: str | Path | None = None,
+    timing_label: str | None = None,
+    input: bytes | None = None,
+) -> subprocess.CompletedProcess[bytes]: ...
+
+
 def run_command(
     args: Sequence[str],
     check: bool = False,
@@ -48,7 +80,7 @@ def run_command(
     cwd: str | Path | None = None,
     timing_label: str | None = None,
     input: str | bytes | None = None,
-) -> subprocess.CompletedProcess:
+) -> subprocess.CompletedProcess[str] | subprocess.CompletedProcess[bytes]:
     """
     Run a shell command using subprocess.run with logging.
 
@@ -69,12 +101,26 @@ def run_command(
     """
     with log_execution_time(timing_label or f"Running command: {list(args)}"):
         try:
+            if text:
+                assert input is None or isinstance(input, str)
+                return subprocess.run(
+                    list(args),
+                    check=check,
+                    capture_output=capture_output,
+                    text=True,
+                    errors=errors,
+                    timeout=timeout,
+                    env=env,
+                    cwd=cwd,
+                    input=input,
+                )
+            assert input is None or isinstance(input, bytes)
+            assert errors is None
             return subprocess.run(
                 list(args),
                 check=check,
                 capture_output=capture_output,
-                text=text,
-                errors=errors,
+                text=False,
                 timeout=timeout,
                 env=env,
                 cwd=cwd,
@@ -156,11 +202,11 @@ def get_default_branch() -> str | None:
 
 
 def is_default_branch(branch: str | None) -> bool:
-    if not branch:
+    if branch is None or not branch:
         return False
 
     default = get_default_branch()
-    if default:
+    if default is not None and default:
         return branch == default
 
     return branch in ("main", "master", "trunk", "develop")
@@ -179,5 +225,7 @@ def render_tag(name: str, content: str | Sequence[str | None]) -> str:
             return f"<{name}>\n{inner}\n</{name}>"
         return f"<{name}>{inner}</{name}>"
 
-    inner = "\n".join(part.strip() for part in content if part and part.strip())
+    inner = "\n".join(
+        part.strip() for part in content if part is not None and part.strip()
+    )
     return f"<{name}>\n{inner}\n</{name}>"

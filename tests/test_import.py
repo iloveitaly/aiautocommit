@@ -4,13 +4,13 @@ import aiautocommit
 
 
 def test_import() -> None:
-    """Test that the  can be imported."""
+    """Test that the package can be imported."""
     assert isinstance(aiautocommit.__name__, str)
 
 
 def test_default_model() -> None:
     """Test that the default model is stable."""
-    assert aiautocommit.DEFAULT_MODEL_NAME == "google:gemini-4-hydrogen"
+    assert aiautocommit.DEFAULT_MODEL_NAME == "google:gemini-helium"
 
 
 def test_version() -> None:

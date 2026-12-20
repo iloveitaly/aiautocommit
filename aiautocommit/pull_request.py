@@ -39,14 +39,16 @@ def get_pr_number_from_git_config(branch: str) -> str | None:
         # GitHub uses refs/pull/123/head or similar
         match = re.search(r"refs/pull/(\d+)/head", ref)
         if match:
-            return match.group(1)
+            group = match.group(1)
+            assert isinstance(group, str)
+            return group
     except (subprocess.CalledProcessError, FileNotFoundError):
         pass
 
     return None
 
 
-def _fetch_gh_pr(target: str) -> subprocess.CompletedProcess | None:
+def _fetch_gh_pr(target: str) -> subprocess.CompletedProcess[str] | None:
     try:
         return run_command(
             [
@@ -105,20 +107,20 @@ def get_pull_request_context(branch: str) -> str | None:
 
     pr_number = get_pr_number_from_git_config(branch)
     from_git_config = pr_number is not None
-    if pr_number:
+    if pr_number is not None and pr_number:
         log.debug("found pr number in git config", pr_number=pr_number, branch=branch)
 
     safe_branch = re.sub(r"[^a-zA-Z0-9_.-]", "_", branch)
     not_found_cache = cache_dir / f"not_found_{safe_branch}_pull_request.md"
 
-    if not pr_number and not_found_cache.exists():
+    if (pr_number is None or not pr_number) and not_found_cache.exists():
         if time.time() - not_found_cache.stat().st_mtime < NEGATIVE_CACHE_TTL:
             log.debug("hit negative pr cache", branch=branch)
             return None
         not_found_cache.unlink(missing_ok=True)
 
     stale_cached_content: str | None = None
-    if pr_number:
+    if pr_number is not None and pr_number:
         cache_file = cache_dir / f"{pr_number}_pull_request.md"
         if cache_file.exists():
             if time.time() - cache_file.stat().st_mtime < PR_CONTENT_CACHE_TTL:
@@ -126,13 +128,13 @@ def get_pull_request_context(branch: str) -> str | None:
                 return cache_file.read_text(encoding="utf-8")
             stale_cached_content = cache_file.read_text(encoding="utf-8")
 
-    if not shutil.which("gh"):
+    if shutil.which("gh") is None:
         log.error(
             "gh cli not found while AIAUTOCOMMIT_INCLUDE_PR_CONTEXT is enabled",
         )
         return stale_cached_content
 
-    target = pr_number if pr_number else branch
+    target = pr_number if pr_number is not None and pr_number else branch
     log.debug("querying github pr info", target=target)
     result = _fetch_gh_pr(target)
 
@@ -200,7 +202,7 @@ def get_pull_request_context(branch: str) -> str | None:
     if not number:
         return stale_cached_content
 
-    if not pr_number:
+    if pr_number is None or not pr_number:
         run_command(
             ["git", "config", "--local", f"branch.{branch}.pr-number", number],
             check=False,

@@ -99,7 +99,7 @@ def should_skip_commit_source(
     commit_msg_path: str | Path | None = None,
 ) -> bool:
     """Return True when git's prepare-commit-msg source indicates a message was already supplied."""
-    if not commit_source:
+    if commit_source is None or not commit_source:
         return False
 
     stripped = commit_source.strip()
@@ -138,7 +138,7 @@ def is_reversion(commit_msg_path: str | Path | None = None) -> bool:
         return True
 
     # Require an explicit path so stale COMMIT_EDITMSG is never read accidentally.
-    if not commit_msg_path:
+    if commit_msg_path is None or not commit_msg_path:
         return False
 
     commit_editmsg = Path(commit_msg_path)
@@ -147,7 +147,7 @@ def is_reversion(commit_msg_path: str | Path | None = None) -> bool:
 
     content = commit_editmsg.read_text(encoding="utf-8", errors="ignore")
     current_first_line = _first_content_line(content)
-    if not current_first_line:
+    if current_first_line is None or not current_first_line:
         return False
 
     if current_first_line.startswith(("fixup!", "squash!")):
@@ -172,7 +172,8 @@ def is_local_editor_disabled() -> bool:
 def resolve_fallback_editor() -> str:
     """Pick an interactive editor when falling back to manual commit messages."""
     for env_var in ("VISUAL", "EDITOR"):
-        if editor := os.environ.get(env_var):
+        editor = os.environ.get(env_var)
+        if editor is not None and editor:
             return editor
 
     global_editor = run_command(

@@ -1,5 +1,7 @@
 from contextlib import ContextDecorator
 from time import perf_counter
+from types import TracebackType
+from typing import Self
 
 from .log import log
 
@@ -16,18 +18,23 @@ class log_execution_time(ContextDecorator):
         # Your code here...
     """
 
-    def __init__(self, msg: str):
+    def __init__(self, msg: str) -> None:
         """
         :param msg: message to log, normally a function name
         """
         self.msg = msg
 
-    def __enter__(self):
+    def __enter__(self) -> Self:
         self.time = perf_counter()
         return self
 
     # NOTE exit is still called even if an exception is raised
-    def __exit__(self, _type, _value, _traceback):
+    def __exit__(
+        self,
+        _type: type[BaseException] | None,
+        _value: BaseException | None,
+        _traceback: TracebackType | None,
+    ) -> None:
         elapsed = round(perf_counter() - self.time, 4)
 
         log.debug(

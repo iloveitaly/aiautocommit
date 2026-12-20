@@ -19,7 +19,7 @@ def is_local_model(model_name: str) -> bool:
 
     for env_var in ("OPENAI_BASE_URL", "OLLAMA_BASE_URL"):
         raw_url = os.environ.get(env_var)
-        if not raw_url:
+        if raw_url is None or not raw_url:
             continue
         parsed = urlparse(raw_url)
         if parsed.hostname in _LOCAL_HOSTS:
