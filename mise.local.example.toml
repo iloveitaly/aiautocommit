@@ -1,0 +1,6 @@
+# Local overrides for this checkout. Gitignored.
+# `just setup` copies this file to mise.local.toml when that file is missing.
+# Edit this file directly. `mise set` writes mise.toml, not mise.local.toml.
+
+[env]
+# LOG_LEVEL = "INFO"

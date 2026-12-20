@@ -4,21 +4,21 @@ from aiautocommit.ai import generate_commit_message
 from aiautocommit.config import PromptConfig
 
 
-def test_generate_commit_message_empty_diff():
+def test_generate_commit_message_empty_diff() -> None:
     assert generate_commit_message("", PromptConfig()) == ""
 
 
-def test_generate_commit_message_empty_completion():
+def test_generate_commit_message_empty_completion() -> None:
     with patch("aiautocommit.ai.complete", return_value=""):
         assert generate_commit_message("some diff", PromptConfig()) == ""
 
 
-def test_generate_commit_message_quoted_empty():
+def test_generate_commit_message_quoted_empty() -> None:
     with patch("aiautocommit.ai.complete", return_value='""'):
         assert generate_commit_message("some diff", PromptConfig()) == ""
 
 
-def test_generate_commit_message_with_suffix():
+def test_generate_commit_message_with_suffix() -> None:
     config = PromptConfig(commit_suffix=" [suffix]")
     with patch("aiautocommit.ai.complete", return_value="feat: test"):
         assert (
@@ -26,10 +26,10 @@ def test_generate_commit_message_with_suffix():
         )
 
 
-def test_generate_commit_message_injects_xml_repo_information():
+def test_generate_commit_message_injects_xml_repo_information() -> None:
     captured: dict[str, str] = {}
 
-    def fake_complete(prompt, diff, **_kwargs):
+    def fake_complete(prompt: str, diff: str, **_kwargs: object) -> str:
         captured["prompt"] = prompt
         captured["diff"] = diff
         return "feat: test"
@@ -55,10 +55,10 @@ def test_generate_commit_message_injects_xml_repo_information():
     assert "## Repo Information" not in prompt
 
 
-def test_generate_commit_message_appends_repo_information_without_examples():
+def test_generate_commit_message_appends_repo_information_without_examples() -> None:
     captured: dict[str, str] = {}
 
-    def fake_complete(prompt, diff, **_kwargs):
+    def fake_complete(prompt: str, diff: str, **_kwargs: object) -> str:
         captured["prompt"] = prompt
         captured["diff"] = diff
         return "feat: test"

@@ -3,6 +3,7 @@ name = "aiautocommit"
 version = "0.32.0"
 description = "AI generated commit messages"
 license = "MIT"
+license-files = ["LICENSE"]
 keywords = ["git", "commit", "automation", "ai", "openai", "gemini", "anthropic"]
 readme = "README.md"
 requires-python = ">=3.12"
@@ -12,10 +13,13 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
 ]
 dependencies = [
+    "structlog>=25.2.0",
     "structlog-config>=0.15.0",
     "click>=8.5.0",
+    "pydantic>=2.12",
     "pydantic-ai-slim[anthropic,google,openai]>=2.46.0",
 ]
 authors = [{ name = "Michael Bianco", email = "mike@mikebian.co" }]
@@ -32,7 +36,8 @@ aiautocommit = "aiautocommit:main"
 
 
 [build-system]
-requires = ["uv_build>=0.11.0,<0.14"]
+# Upper bound tracks the next uv minor. Bump it when a new minor is released.
+requires = ["uv_build>=0.13.15,<0.15"]
 build-backend = "uv_build"
 
 [tool.uv.build-backend]
@@ -41,21 +46,19 @@ module-root = ""
 
 [dependency-groups]
 dev = [
-    "pytest>=9.1.1",
-    "pyright[nodejs]>=1.1.411",
-    "ruff>=0.16.5",
+    "pytest>=9.2.0",
+    "ty>=1.4.0",
+    "ruff>=0.17.7",
     "pudb>=2025.1.5",
-    "coverage>=7.16.0",
+    "coverage>=7.18.0",
     "pytest-cov>=7.1.0",
     "covdefaults>=2.3.0",
     "beautiful-traceback>=1.0.2",
 ]
 
-[tool.pyright]
-exclude = ["examples/", "playground/", "tmp/", ".venv/"]
-
-[tool.pytest.ini_options]
-addopts = "--cov --cov-report=term-missing --cov-report=html:tmp/htmlcov"
+[tool.pytest]
+addopts = ["--cov", "--cov-report=term-missing", "--cov-report=html:tmp/htmlcov"]
+testpaths = ["tests"]
 norecursedirs = ["tmp", ".venv", "playground"]
 markers = [
     "integration: marks tests as integration tests (deselect with '-m \"not integration\"')",

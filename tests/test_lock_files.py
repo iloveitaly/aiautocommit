@@ -4,12 +4,14 @@ from pathlib import Path
 from aiautocommit.config import LOCK_FILE_MESSAGES
 from aiautocommit.diff import check_lock_files
 
+from tests.utils import GitTestMixin
 
-def test_check_lock_files_no_staged(git_repo):
+
+def test_check_lock_files_no_staged(git_repo: GitTestMixin) -> None:
     assert check_lock_files() is None
 
 
-def test_check_lock_files_not_only_lock(git_repo):
+def test_check_lock_files_not_only_lock(git_repo: GitTestMixin) -> None:
     git_repo.create_file("uv.lock", "content")
     git_repo.create_file("main.py", "content")
     git_repo.git_add("uv.lock")
@@ -18,13 +20,13 @@ def test_check_lock_files_not_only_lock(git_repo):
     assert check_lock_files() is None
 
 
-def test_check_lock_files_not_mise_lock(git_repo):
+def test_check_lock_files_not_mise_lock(git_repo: GitTestMixin) -> None:
     git_repo.create_file("mise_is_cool.txt", "content")
     git_repo.git_add("mise_is_cool.txt")
     assert check_lock_files() is None
 
 
-def test_check_lock_files_exhaustive(git_repo):
+def test_check_lock_files_exhaustive(git_repo: GitTestMixin) -> None:
     for lock_file, expected_msg in LOCK_FILE_MESSAGES.items():
         subprocess.run(
             ["git", "rm", "-rf", "--cached", "."],
@@ -40,7 +42,7 @@ def test_check_lock_files_exhaustive(git_repo):
         assert result.startswith(expected_msg)
 
 
-def test_check_lock_files_mise_variations(git_repo):
+def test_check_lock_files_mise_variations(git_repo: GitTestMixin) -> None:
     git_repo.create_file("mise.dev.lock", "content")
     git_repo.git_add("mise.dev.lock")
     result = check_lock_files()
@@ -60,7 +62,7 @@ def test_check_lock_files_mise_variations(git_repo):
     assert result == "chore(deps): update lock files"
 
 
-def test_check_lock_files_mixed(git_repo):
+def test_check_lock_files_mixed(git_repo: GitTestMixin) -> None:
     git_repo.create_file("uv.lock", "content")
     git_repo.create_file("package-lock.json", "content")
     git_repo.git_add("uv.lock")

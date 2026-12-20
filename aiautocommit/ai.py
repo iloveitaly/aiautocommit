@@ -1,6 +1,6 @@
 import json
+import os
 
-import pydantic_ai
 from pydantic_ai import Agent, ModelSettings
 from pydantic_ai.exceptions import ModelAPIError, ModelHTTPError, UserError
 from pydantic_ai.models.google import GoogleModel
@@ -18,7 +18,8 @@ from .pull_request import get_pull_request_context
 from .timing import log_execution_time
 from .utils import get_current_branch, render_tag
 
-pydantic_ai.BANNER_ENABLED = False
+# env var disables the banner without mutating pydantic_ai.BANNER_ENABLED (typed Literal[True])
+os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")
 
 
 class _Unset:
@@ -99,7 +100,7 @@ def complete(
         raise UserFacingError(e.message) from None
     except ModelHTTPError as e:
         error_details = format_error_json(e.body)
-        if error_details:
+        if error_details is not None and error_details:
             log.warning(
                 "ai model request failed",
                 status_code=e.status_code,
@@ -115,7 +116,7 @@ def complete(
         return "# aiautocommit: AI model unavailable. Falling back to manual message."
     except ModelAPIError as e:
         error_details = format_error_json(getattr(e, "body", None))
-        if error_details:
+        if error_details is not None and error_details:
             log.warning(
                 "ai api error",
                 model_name=e.model_name,
@@ -126,7 +127,8 @@ def complete(
         return "# aiautocommit: AI model unavailable. Falling back to manual message."
 
     completion = result.output
-    if completion is None:
+    # test mocks may set result.output to None even though Agent defaults to str output
+    if completion is None:  # ty: ignore[redundant-condition-strict]
         return ""
     return completion.strip()
 
@@ -146,7 +148,7 @@ def generate_commit_message(
     prompt = resolved_config.commit_prompt
 
     branch = get_current_branch()
-    if branch:
+    if branch is not None:
         repo_info = build_repo_information(branch, get_pull_request_context(branch))
         prompt = f"{prompt}\n\n{repo_info}" if prompt else repo_info
 

@@ -7,8 +7,10 @@ import pytest
 
 from aiautocommit.config import config_search_paths, load_prompt_config
 
+from tests.utils import GitTestMixin
 
-def test_configure_prompts_custom(git_repo):
+
+def test_configure_prompts_custom(git_repo: GitTestMixin) -> None:
     config_dir = Path("custom_config")
     config_dir.mkdir()
     (config_dir / "commit_prompt.txt").write_text("custom prompt")
@@ -17,7 +19,9 @@ def test_configure_prompts_custom(git_repo):
     assert config.commit_prompt == "custom prompt"
 
 
-def test_configure_prompts_custom_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+def test_configure_prompts_custom_dir(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.chdir(tmp_path)
     custom_dir = tmp_path / "custom_config"
     custom_dir.mkdir()
@@ -32,7 +36,7 @@ def test_configure_prompts_custom_dir(tmp_path: Path, monkeypatch: pytest.Monkey
     assert config.commit_suffix == "custom suffix"
 
 
-def test_configure_prompts_no_config():
+def test_configure_prompts_no_config() -> None:
     config = load_prompt_config(search_paths=[Path("/non/existent/path")])
     assert config.commit_prompt == ""
     assert config.excluded_files == []
@@ -41,7 +45,7 @@ def test_configure_prompts_no_config():
 
 def test_configure_prompts_does_not_mutate_search_paths(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-):
+) -> None:
     monkeypatch.chdir(tmp_path)
     custom = tmp_path / "custom"
     custom.mkdir()
@@ -52,7 +56,9 @@ def test_configure_prompts_does_not_mutate_search_paths(
     assert custom not in after
 
 
-def test_configure_prompts_partial_dir_falls_back_for_exclusions_and_suffix(git_repo):
+def test_configure_prompts_partial_dir_falls_back_for_exclusions_and_suffix(
+    git_repo: GitTestMixin,
+) -> None:
     local_dir = Path(".aiautocommit")
     local_dir.mkdir()
     (local_dir / "commit_prompt.txt").write_text("repo custom prompt")
@@ -63,7 +69,7 @@ def test_configure_prompts_partial_dir_falls_back_for_exclusions_and_suffix(git_
     assert config.commit_suffix == "Generated-by: aiautocommit"
 
 
-def test_configure_prompts_from_subdirectory(git_repo):
+def test_configure_prompts_from_subdirectory(git_repo: GitTestMixin) -> None:
     config_dir = Path(".aiautocommit")
     config_dir.mkdir()
     (config_dir / "commit_prompt.txt").write_text("from repo root")
@@ -76,7 +82,9 @@ def test_configure_prompts_from_subdirectory(git_repo):
     assert config.commit_prompt == "from repo root"
 
 
-def test_configure_prompts_appends_file_from_subdirectory(git_repo):
+def test_configure_prompts_appends_file_from_subdirectory(
+    git_repo: GitTestMixin,
+) -> None:
     Path(".aiautocommit").write_text("Always mention JIRA tickets")
 
     nested = Path("src/pkg")
@@ -89,7 +97,9 @@ def test_configure_prompts_appends_file_from_subdirectory(git_repo):
     assert "</project_instructions>" in config.commit_prompt
 
 
-def test_configure_prompts_with_examples_numeric_order(git_repo):
+def test_configure_prompts_with_examples_numeric_order(
+    git_repo: GitTestMixin,
+) -> None:
     config_dir = Path("examples_config")
     config_dir.mkdir()
     (config_dir / "commit_prompt.txt").write_text("base prompt")
@@ -116,7 +126,9 @@ def test_configure_prompts_with_examples_numeric_order(git_repo):
     ) < config.commit_prompt.index("</examples>")
 
 
-def test_configure_prompts_uses_worktree_root(git_repo, tmp_path):
+def test_configure_prompts_uses_worktree_root(
+    git_repo: GitTestMixin, tmp_path: Path
+) -> None:
     git_repo.create_file("README", "main")
     git_repo.git_add("README")
     git_repo.git_commit("init")
@@ -139,7 +151,9 @@ def test_configure_prompts_uses_worktree_root(git_repo, tmp_path):
     assert config.commit_prompt == "worktree prompt"
 
 
-def test_configure_prompts_worktree_ignores_main_repo_config(git_repo, tmp_path):
+def test_configure_prompts_worktree_ignores_main_repo_config(
+    git_repo: GitTestMixin, tmp_path: Path
+) -> None:
     git_repo.create_file("README", "main")
     git_repo.git_add("README")
     git_repo.git_commit("init")
@@ -158,7 +172,7 @@ def test_configure_prompts_worktree_ignores_main_repo_config(git_repo, tmp_path)
 
 def test_config_search_paths_env_ordering(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-):
+) -> None:
     monkeypatch.chdir(tmp_path)
     custom = tmp_path / "custom_env_dir"
     xdg = tmp_path / "xdg"

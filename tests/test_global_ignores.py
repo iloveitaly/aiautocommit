@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import pytest
 from click.testing import CliRunner
 
 from aiautocommit import main
@@ -14,7 +15,7 @@ from aiautocommit.global_ignores import (
 )
 
 
-def test_upsert_appends_marked_block():
+def test_upsert_appends_marked_block() -> None:
     result = upsert_ignore_content("node_modules/")
 
     assert result.startswith("node_modules/\n")
@@ -24,7 +25,7 @@ def test_upsert_appends_marked_block():
         assert pattern in result
 
 
-def test_upsert_replaces_existing_block():
+def test_upsert_replaces_existing_block() -> None:
     existing = f"keep-me\n\n{START_MARKER}\nold.md\n{END_MARKER}\n\n*.log\n"
 
     result = upsert_ignore_content(existing)
@@ -38,7 +39,7 @@ def test_upsert_replaces_existing_block():
         assert pattern in result
 
 
-def test_plan_creates_missing_home_files(tmp_path):
+def test_plan_creates_missing_home_files(tmp_path: Path) -> None:
     planned = plan_global_ignores(tmp_path)
 
     assert {item.harness for item in planned} == set(HARNESS_IGNORE_FILES)
@@ -46,7 +47,7 @@ def test_plan_creates_missing_home_files(tmp_path):
     assert all(item.path.parent == tmp_path for item in planned)
 
 
-def test_apply_writes_all_harness_files(tmp_path):
+def test_apply_writes_all_harness_files(tmp_path: Path) -> None:
     planned = apply_global_ignores(home=tmp_path)
 
     assert all(item.action == "create" for item in planned)
@@ -57,14 +58,14 @@ def test_apply_writes_all_harness_files(tmp_path):
         assert "instructions.md" in content
 
 
-def test_apply_is_idempotent(tmp_path):
+def test_apply_is_idempotent(tmp_path: Path) -> None:
     apply_global_ignores(home=tmp_path)
     planned = apply_global_ignores(home=tmp_path)
 
     assert all(item.action == "unchanged" for item in planned)
 
 
-def test_apply_preserves_existing_ignore_rules(tmp_path):
+def test_apply_preserves_existing_ignore_rules(tmp_path: Path) -> None:
     cursorignore = tmp_path / ".cursorignore"
     cursorignore.write_text("**/.env\n")
 
@@ -76,14 +77,14 @@ def test_apply_preserves_existing_ignore_rules(tmp_path):
     assert "instructions.md" in content
 
 
-def test_dry_run_does_not_write(tmp_path):
+def test_dry_run_does_not_write(tmp_path: Path) -> None:
     planned = apply_global_ignores(dry_run=True, home=tmp_path)
 
     assert all(item.action == "create" for item in planned)
     assert list(tmp_path.iterdir()) == []
 
 
-def test_cli_dry_run(tmp_path, monkeypatch):
+def test_cli_dry_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("aiautocommit.global_ignores.home_dir", lambda: tmp_path)
     runner = CliRunner()
 
@@ -96,7 +97,7 @@ def test_cli_dry_run(tmp_path, monkeypatch):
     assert not (tmp_path / ".cursorignore").exists()
 
 
-def test_cli_writes_home_files(tmp_path, monkeypatch):
+def test_cli_writes_home_files(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("aiautocommit.global_ignores.home_dir", lambda: tmp_path)
     runner = CliRunner()
 
@@ -112,7 +113,7 @@ def test_cli_writes_home_files(tmp_path, monkeypatch):
     assert "instructions.md" in content
 
 
-def test_cli_help_lists_command():
+def test_cli_help_lists_command() -> None:
     runner = CliRunner()
     result = runner.invoke(main, ["global-ignores", "--help"])
 

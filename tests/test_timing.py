@@ -3,7 +3,7 @@ from unittest.mock import patch
 from aiautocommit.timing import log_execution_time
 
 
-def test_logs_rounded_execution_time_without_timing_in_message():
+def test_logs_rounded_execution_time_without_timing_in_message() -> None:
     with (
         patch("aiautocommit.timing.perf_counter", side_effect=[1.0, 1.123456]),
         patch("aiautocommit.timing.log.debug") as mock_debug,

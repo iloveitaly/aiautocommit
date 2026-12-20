@@ -9,8 +9,10 @@ from aiautocommit.diff import (
     sort_git_diff,
 )
 
+from tests.utils import GitTestMixin
 
-def test_get_diff_exclusion_glob(git_repo):
+
+def test_get_diff_exclusion_glob(git_repo: GitTestMixin) -> None:
     config_dir = Path("custom_config")
     config_dir.mkdir()
     (config_dir / "excluded_files.txt").write_text("mise*lock")
@@ -29,7 +31,9 @@ def test_get_diff_exclusion_glob(git_repo):
     assert "mise.dev.lock" not in diff
 
 
-def test_exclusion_pathspec_does_not_match_suffix_substring(git_repo):
+def test_exclusion_pathspec_does_not_match_suffix_substring(
+    git_repo: GitTestMixin,
+) -> None:
     git_repo.create_file("uv.lock", "lock content\n")
     git_repo.create_file("luv.lock", "real code\n")
     git_repo.git_add("uv.lock")
@@ -40,7 +44,7 @@ def test_exclusion_pathspec_does_not_match_suffix_substring(git_repo):
     assert "a/luv.lock" in diff
 
 
-def test_build_exclusion_pathspecs():
+def test_build_exclusion_pathspecs() -> None:
     assert build_exclusion_pathspecs([]) == []
     assert build_exclusion_pathspecs(["uv.lock", "dir/foo.txt"]) == [
         "--",
@@ -49,7 +53,7 @@ def test_build_exclusion_pathspecs():
     ]
 
 
-def test_decode_diff_bytes_keeps_utf8_when_mixed_with_binary_bytes():
+def test_decode_diff_bytes_keeps_utf8_when_mixed_with_binary_bytes() -> None:
     raw = (
         b"diff --git a/good.py b/good.py\n"
         b"@@ -1 +1 @@\n+print('ok')\n"
@@ -62,16 +66,16 @@ def test_decode_diff_bytes_keeps_utf8_when_mixed_with_binary_bytes():
     assert "[binary or non-UTF-8 file omitted]" in decoded
 
 
-def test_get_diff_size():
+def test_get_diff_size() -> None:
     section = ["@@ -1,1 +1,1 @@", "-old", "+new", " unchanged"]
     assert get_diff_size(section) == 2
 
 
-def test_get_diff_size_malformed():
+def test_get_diff_size_malformed() -> None:
     assert get_diff_size(["not a diff line"]) == 0
 
 
-def test_sort_git_diff():
+def test_sort_git_diff() -> None:
     complex_diff = (
         "diff --git a/large.py b/large.py\n"
         "@@ -1,1 +1,1 @@\n"
@@ -84,14 +88,14 @@ def test_sort_git_diff():
     assert sorted_diff.index("small.py") < sorted_diff.index("large.py")
 
 
-def test_sort_git_diff_empty():
+def test_sort_git_diff_empty() -> None:
     assert sort_git_diff("") == ""
 
 
-def test_sort_git_diff_trailing_section():
+def test_sort_git_diff_trailing_section() -> None:
     diff = "diff --git a/a.py b/a.py\n+content"
     assert "diff --git" in sort_git_diff(diff)
 
 
-def test_sort_git_diff_no_current_section():
+def test_sort_git_diff_no_current_section() -> None:
     assert sort_git_diff("something else") == "something else"

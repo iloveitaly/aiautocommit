@@ -42,7 +42,7 @@ def setup_runtime() -> None:
     update_env_variables()
     setup_logging()
     # Suppress ResourceWarnings from HTTP client pools unless debugging is enabled
-    if not os.environ.get("AIAUTOCOMMIT_LOG_PATH"):
+    if not bool(os.environ.get("AIAUTOCOMMIT_LOG_PATH")):
         warnings.filterwarnings("ignore", category=ResourceWarning)
 
 
@@ -127,7 +127,7 @@ def commit(
             if not staged_diff:
                 staged_files = get_staged_files()
                 if not staged_files:
-                    if output_file:
+                    if output_file is not None and output_file:
                         log.debug("no changes staged in hook mode, skipping")
                         ctx.exit(0)
                     click.echo(
@@ -136,7 +136,8 @@ def commit(
                     )
                     ctx.exit(1)
 
-                if lock_message := check_lock_files(staged_files, config.commit_suffix):
+                lock_message = check_lock_files(staged_files, config.commit_suffix)
+                if lock_message is not None and lock_message:
                     commit_message = lock_message
                     log.info("detected lock file change", message=commit_message)
                 else:
@@ -172,7 +173,7 @@ def commit(
                                 diff, config, model_name=active_model
                             )
                         except UserFacingError as err:
-                            if not output_file:
+                            if output_file is None or not output_file:
                                 raise
                             log.warning(
                                 "ai configuration error in hook mode",
@@ -186,7 +187,7 @@ def commit(
                 "Please enter a commit message manually or unstage any binary files."
             )
 
-        if output_file:
+        if output_file is not None and output_file:
             if commit_message:
                 out_path = Path(output_file)
                 original_content = (
