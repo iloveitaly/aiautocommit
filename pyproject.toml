@@ -1,6 +1,6 @@
 [project]
 name = "aiautocommit"
-version = "0.32.0"
+version = "0.33.0"
 description = "AI generated commit messages"
 license = "MIT"
 license-files = ["LICENSE"]
