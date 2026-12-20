@@ -4,7 +4,7 @@ from unittest.mock import patch
 from aiautocommit.config import update_env_variables
 
 
-def test_universal_ai_key_mapping():
+def test_universal_ai_key_mapping() -> None:
     test_cases = [
         ("openai:gpt-4", "OPENAI_API_KEY"),
         ("anthropic:claude-3", "ANTHROPIC_API_KEY"),
@@ -31,7 +31,7 @@ def test_universal_ai_key_mapping():
             )
 
 
-def test_ai_key_precedence():
+def test_ai_key_precedence() -> None:
     with patch.dict(
         os.environ,
         {
@@ -45,7 +45,7 @@ def test_ai_key_precedence():
         assert os.environ.get("OPENAI_API_KEY") == "specific-key"
 
 
-def test_standard_key_precedence():
+def test_standard_key_precedence() -> None:
     with patch.dict(
         os.environ,
         {
@@ -59,13 +59,13 @@ def test_standard_key_precedence():
         assert os.environ.get("OPENAI_API_KEY") == "existing-key"
 
 
-def test_google_ai_key_respects_existing_gemini_api_key():
+def test_google_ai_key_respects_existing_gemini_api_key() -> None:
     with patch.dict(
         os.environ,
         {
             "AIAUTOCOMMIT_AI_KEY": "universal-key",
             "GEMINI_API_KEY": "existing-gemini-key",
-            "AIAUTOCOMMIT_MODEL": "google:gemini-4-hydrogen",
+            "AIAUTOCOMMIT_MODEL": "google:gemini-helium",
         },
         clear=True,
     ):
@@ -74,7 +74,7 @@ def test_google_ai_key_respects_existing_gemini_api_key():
         assert os.environ["GEMINI_API_KEY"] == "existing-gemini-key"
 
 
-def test_update_env_variables_does_not_leak_internal_settings():
+def test_update_env_variables_does_not_leak_internal_settings() -> None:
     with patch.dict(
         os.environ,
         {

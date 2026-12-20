@@ -39,7 +39,7 @@ Set your API key (works for any provider, Google Gemini is the default):
 
 ```shell
 export AIAUTOCOMMIT_AI_KEY=<YOUR API KEY>
-export AIAUTOCOMMIT_MODEL=google:gemini-4-hydrogen
+export AIAUTOCOMMIT_MODEL=google:gemini-helium
 ```
 
 Stage your changes and run aiautocommit:
@@ -231,7 +231,7 @@ prepare-commit-msg:
 All environment variables used by `aiautocommit` or its providers can be prefixed with `AIAUTOCOMMIT_` to take precedence over the standard variable.
 
 * `AIAUTOCOMMIT_AI_KEY`: **Universal API key.** `aiautocommit` internally maps this to the correct provider-specific variable (e.g., `GOOGLE_API_KEY`, `OPENAI_API_KEY`) based on your active model.
-* `AIAUTOCOMMIT_MODEL`: AI model to use, in `provider:model` format (default: `google:gemini-4-hydrogen`). Examples: `anthropic:claude-3-5-sonnet-latest`, `openai:gpt-4o`.
+* `AIAUTOCOMMIT_MODEL`: AI model to use, in `provider:model` format (default: `google:gemini-helium`). Examples: `anthropic:claude-3-5-sonnet-latest`, `openai:gpt-4o`.
 * `AIAUTOCOMMIT_CONFIG`: Custom config directory path
 * `AIAUTOCOMMIT_PROMPT_CUTOFF`: Maximum diff character count sent to the AI (`40000` by default, or `*` for no limit)
 * `AIAUTOCOMMIT_LOG_LEVEL`: Logging verbosity (default: `WARNING`)
@@ -247,7 +247,7 @@ Google Gemini models use pydantic-ai's unified thinking setting at `low` effort.
 
 Common examples:
 
-* `google:gemini-4-hydrogen` (default)
+* `google:gemini-helium` (default)
 * `openai:gpt-4o`
 * `anthropic:claude-3-5-sonnet-latest`
 * `ollama:llama3` (for local models)

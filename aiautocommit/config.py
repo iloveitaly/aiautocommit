@@ -2,6 +2,7 @@ import os
 import re
 from collections.abc import Sequence
 from pathlib import Path
+from typing import IO, override
 
 import click
 from pydantic import BaseModel, ConfigDict
@@ -9,7 +10,7 @@ from pydantic import BaseModel, ConfigDict
 from .log import log
 from .utils import get_git_toplevel, render_tag
 
-DEFAULT_MODEL_NAME = "google:gemini-4-hydrogen"
+DEFAULT_MODEL_NAME = "google:gemini-helium"
 DEFAULT_PROMPT_CUTOFF = 40_000
 
 LOCAL_REPO_AUTOCOMMIT_DIR_NAME = ".aiautocommit"
@@ -74,7 +75,8 @@ _PROVIDER_ENV_KEYS: dict[str, tuple[str, ...]] = {
 class UserFacingError(click.ClickException):
     """Configuration/usage error shown as a single red line (no traceback)."""
 
-    def show(self, file=None):
+    @override
+    def show(self, file: IO[str] | IO[bytes] | None = None) -> None:
         click.secho(self.format_message(), fg="red", err=True)
 
 
@@ -100,7 +102,7 @@ def map_ai_key(ai_key: str, model_name: str) -> None:
     """
     provider = model_name.split(":", 1)[0]
     target_keys = _PROVIDER_ENV_KEYS.get(provider)
-    if not target_keys:
+    if target_keys is None:
         return
 
     if any(key in os.environ for key in target_keys):
@@ -122,7 +124,8 @@ def update_env_variables() -> None:
 
         os.environ[base_key] = os.environ[key]
 
-    if ai_key := os.environ.get("AIAUTOCOMMIT_AI_KEY"):
+    ai_key = os.environ.get("AIAUTOCOMMIT_AI_KEY")
+    if ai_key is not None and ai_key:
         map_ai_key(ai_key, get_model_name())
 
 
@@ -169,7 +172,8 @@ def config_search_paths(config_dir: Path | str | None = None) -> list[Path]:
 
     paths.append(local_repo_config_path())
 
-    if custom_config_path := os.environ.get("AIAUTOCOMMIT_CONFIG"):
+    custom_config_path = os.environ.get("AIAUTOCOMMIT_CONFIG")
+    if custom_config_path is not None and custom_config_path:
         paths.append(Path(custom_config_path))
 
     xdg_home = Path(os.environ.get("XDG_CONFIG_HOME", "~/.config")).expanduser()
